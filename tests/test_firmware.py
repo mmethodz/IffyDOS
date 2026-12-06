@@ -70,7 +70,7 @@ class FirmwareTests(unittest.TestCase):
     def test_artifacts_notice_and_vectors(self):
         manifest=json.loads((ROOT/"dist/manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(len(manifest["keyboardProfiles"]),7)
-        with zipfile.ZipFile(ROOT/"dist/iffydos-0.1.0-dev.zip") as z:
+        with zipfile.ZipFile(ROOT/"dist"/f"iffydos-{manifest['version']}.zip") as z:
             arts=manifest["artifacts"]
             self.assertEqual(set(z.namelist()),{a["path"] for a in arts}|{"NOTICE.txt","USAGE.md","manifest.json"})
             self.assertEqual(hashlib.sha256(z.read("USAGE.md")).hexdigest(),manifest["quickStart"]["sha256"])
@@ -158,41 +158,80 @@ class FirmwareTests(unittest.TestCase):
             if good:
                 self.assertEqual(bytes(r.memory[0x500:0x604]),plain)
 
+    def test_sector_decoder_rejects_bad_codes_in_each_lane(self):
+        from gcr import CODES
+        inverse={code:value for value,code in enumerate(CODES)}
+        plain=bytes(range(256))+b"\0\xff\xaa\x55"
+        symbols=[CODES[n] for b in plain for n in (b>>4,b&15)]
+        for bad in (None,*range(32,40),512):
+            with self.subTest(illegalSymbol=bad):
+                codes=symbols.copy()
+                if bad is not None:
+                    codes[bad]=0
+                bits="".join(f"{n:05b}" for n in codes)
+                packed=int(bits,2).to_bytes(325,"big")
+                r=Rom("1541")
+                for group in range(65):
+                    for lane in range(5):
+                        r.memory[r.names["lane0"]+lane*65+group]=packed[group*5+lane]
+                    for name,offset in (("lane_a",0),("lane_d",6)):
+                        hi,lo=codes[group*8+offset:group*8+offset+2]
+                        r.memory[r.names[name]+group]=inverse[hi]*16+inverse[lo] if hi in inverse and lo in inverse else 0
+                self.assertEqual(r.call("decode_sector")[3],int(bad is not None))
+                if bad is None:
+                    start=r.names["decoded"]
+                    self.assertEqual(bytes(r.memory[start:start+260]),plain)
+
     def test_crc_and_corrupt_frames(self):
         r=Rom("standard")
+        def put(name,data):
+            start=r.names[name]
+            r.memory[start:start+len(data)]=data
         r.call("crc_init")
-        for n in b"123456789":
-            r.call("crc_byte",n)
-        base=0xce00
-        self.assertEqual(bytes(r.memory[base+156:base+158]),b"\xb1\x29")
-        data=b"\x00\x20X"
-        header=bytes([1,1,0x34,0x12,4,0,128,0,0,len(data)])
+        for value in b"123456789":
+            r.call("crc_byte",value)
+        a=r.names["crc_lo"]
+        self.assertEqual(bytes(r.memory[a:a+2]),b"\xb1\x29")
+        put("token",b"\x34\x12")
+        put("seq",b"\x04\x00")
         def frame(h,p):
-            r.memory[base:base+len(p)]=p
-            r.memory[base+128:base+138]=h
-            r.memory[base+138:base+145]=[0x34,0x12,4,0,128,0,0]
-            r.memory[base+161:base+163]=binascii.crc_hqx(h+p,65535).to_bytes(2,"little")
-        frame(header,data)
-        self.assertEqual(r.call("valid_frame")[3],0)
-        r.memory[base+2]^=1
-        self.assertEqual(r.call("valid_frame")[3],1)
-        for index,value in [(0,2),(1,0),(1,4),(2,0),(4,5),(6,129),(9,129)]:
+            put("hdr",h)
+            put("blockbuf",p)
+            put("target_addr",binascii.crc_hqx(h+p,65535).to_bytes(2,"little"))
+        for size in (1,2,7,8,9,127,128,129,253,254):
+            data=fixture_payload(size)
+            header=bytes((1,1,0x34,0x12,4,0,17,0,0,size))
+            frame(header,data)
+            self.assertEqual(r.call("valid_frame")[3],0)
+            r.memory[r.names["blockbuf"]+size-1]^=1
+            self.assertEqual(r.call("valid_frame")[3],1)
+        for index,value in ((0,2),(1,4),(2,0),(4,5),(7,1),(8,1),(9,0),(9,255)):
             h=bytearray(header)
             h[index]=value
             frame(h,data)
             self.assertEqual(r.call("valid_frame")[3],1)
 
-    def test_drive_replays_only_the_outstanding_block(self):
+    def test_drive_replays_current_and_previous_sector(self):
         r=Rom("1541")
-        r.memory[0x36:0x3a]=[3,0,3,0]
-        r.memory[0x3a]=1
-        r.memory[0x700:0x710]=range(16)
-        snapshot=bytes(r.memory[0x700:0x710])
-        self.assertEqual(r.call("fetch_frame")[3],0)
-        self.assertEqual(snapshot,bytes(r.memory[0x700:0x710]))
-        r.memory[0x38]=5
-        self.assertEqual(r.call("fetch_frame")[3],1)
-        self.assertEqual(snapshot,bytes(r.memory[0x700:0x710]))
+        n=r.names
+        current=bytearray(fixture_payload(266))
+        previous=bytearray(reversed(current))
+        current[1]=0
+        current[4:6]=b"\x04\x00"
+        previous[4:6]=b"\x03\x00"
+        def put(name,data):
+            start=n[name]
+            r.memory[start:start+len(data)]=data
+        put("frame",current)
+        put("previous_frame",previous[:140])
+        put("previous_extra",previous[140:])
+        put("sequence",b"\x04\x00")
+        for name,value in (("grant_command",ord("T")),("cached",1),("shadow_valid",1)):
+            r.memory[n[name]]=value
+        for seq,expected,carry in ((4,current,0),(3,previous,0),(3,previous,0),(4,current,0),(7,current,1)):
+            put("requested",seq.to_bytes(2,"little"))
+            self.assertEqual(r.call("requested_frame")[3],carry)
+            self.assertEqual(bytes(r.memory[n["frame"]:n["frame"]+266]),expected)
 
 
 if __name__=="__main__":

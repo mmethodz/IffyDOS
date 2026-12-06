@@ -225,6 +225,10 @@ keywords:
     .word shell_sys-1
     .asciiz "PRINT"
     .word shell_print-1
+.ifndef WEDGE
+    .asciiz "VISIBLE"
+    .word shell_visible-1
+.endif
     .asciiz "PAIR"
     .word shell_pair-1
     .asciiz "OFF"
@@ -634,7 +638,17 @@ print_number:
     rts
 positions_lo: .lobytes 10000,1000,100,10,1
 positions_hi: .hibytes 10000,1000,100,10,1
+.ifndef WEDGE
+shell_visible:
+    lda #1
+    bne shell_pair_mode
+.endif
 shell_pair:
+.ifndef WEDGE
+    lda #0
+shell_pair_mode:
+    sta visible_requested
+.endif
     jsr sh_parse_unit
     jcs shell_syntax
     ldx sh_device
@@ -658,12 +672,17 @@ shell_exit:
     rts
 .endif
 dirfile: .byte "$"
-greeting: .byte 13,"IFFYDOS 0.1  -  HELP FOR COMMANDS",13,0
+greeting: .byte 13,"IFFYDOS 0.2  -  HELP FOR COMMANDS",13,0
 ready: .byte 13,"READY.",13,0
 diskerror: .byte "?DISK ERROR",13,0
 syntax_msg: .byte "?SYNTAX",13,0
 oktext: .byte "OK",13,0
-helptext: .byte "LOAD  VERIFY  SAVE  SYS  PRINT  ABOUT",13,"!DIR  !STATUS  !DOS  !PAIR  !OFF",13,"@$  @  @#8  /FILENAME  %FILENAME",13,0
+.ifdef WEDGE
+helptext: .byte "LOAD  VERIFY  SAVE  SYS  PRINT  ABOUT",13,"!DIR  !STATUS  !DOS  !PAIR  !OFF",13
+.else
+helptext: .byte "LOAD VERIFY SAVE SYS PRINT ABOUT",13,"!DIR !STATUS !DOS !PAIR !VISIBLE !OFF",13
+.endif
+    .byte "@$  @  @#8  /FILENAME  %FILENAME",13,0
 abouttext: .byte "NO JIFFYDOS ROM WAS DISASSEMBLED.",13,"IFFYDOS WAS WRITTEN FROM SCRATCH.",13,"PUBLICLY AVAILABLE DOCUMENTATION",13,"WAS THE SOLE TECHNICAL REFERENCE.",13,0
 absent_msg: .byte "?DEVICE NOT PRESENT",13,0
 paired_msg: .byte "IFFYDOS PEER",13,0

@@ -61,5 +61,5 @@ hook_magic: .byte 0
 .segment "WORK"
 shellwork: .res 16
 linecnt: .res 1
-peerwork: .res 172
+peerwork: .res 243
 lines: .res 80

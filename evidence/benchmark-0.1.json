@@ -1,0 +1,173 @@
+{
+  "test": "177-block KERNAL LOAD",
+  "payloadBytes": 44956,
+  "driveModel": "1541-II",
+  "clockHz": 1022730,
+  "videoStandard": "NTSC",
+  "runtimeSHA256": "c312485f1a86c62e3dc946b8cdbf7fa6dc3960c5029a5d466105b89a20df9efa",
+  "inputs": {
+    "iffydos-kernal-standard": "da7e9bf54bdedb5fe373aff6d67855b7d3881f4d4c15c46834a6fb73754049d9",
+    "iffydos-1541": "3f429df076bada13c5b3d4961d639aa2330f5e633a2eeebbada78d61f8aa9150",
+    "iffydos-benchmark": "af44b08ed78412586ca513b8208d015d50c55e443179f77ad2d380388dccd9a1"
+  },
+  "summary": [
+    {
+      "host": "stock",
+      "drive": "stock",
+      "mode": "dtb",
+      "cycles": [
+        112441755,
+        112883760,
+        112671653
+      ],
+      "medianSeconds": 110.168,
+      "bytesPerSecond": 408.1
+    },
+    {
+      "host": "iffy",
+      "drive": "iffy",
+      "mode": "dtb",
+      "cycles": [
+        127407335,
+        127407332,
+        127407692
+      ],
+      "medianSeconds": 124.576,
+      "bytesPerSecond": 360.9
+    },
+    {
+      "host": "iffy",
+      "drive": "iffy",
+      "mode": "dtbfast",
+      "cycles": [
+        90961675,
+        90961803,
+        90962190
+      ],
+      "medianSeconds": 88.94,
+      "bytesPerSecond": 505.5
+    }
+  ],
+  "runs": [
+    {
+      "runtime": "X64 IDE native x64sc",
+      "host": "stock",
+      "drive": "stock",
+      "case": "dtb",
+      "profile": "standard",
+      "model": 1542,
+      "standard": "NTSC",
+      "cycles": 112441755,
+      "bytes": 44956,
+      "seconds": 109.94275615265026,
+      "result": "pass"
+    },
+    {
+      "runtime": "X64 IDE native x64sc",
+      "host": "iffy",
+      "drive": "iffy",
+      "case": "dtb",
+      "profile": "standard",
+      "model": 1542,
+      "standard": "NTSC",
+      "cycles": 127407335,
+      "bytes": 44956,
+      "seconds": 124.57572868694572,
+      "result": "pass"
+    },
+    {
+      "runtime": "X64 IDE native x64sc",
+      "host": "iffy",
+      "drive": "iffy",
+      "case": "dtbfast",
+      "profile": "standard",
+      "model": 1542,
+      "standard": "NTSC",
+      "validatedFrames": 352,
+      "cycles": 90961675,
+      "bytes": 44956,
+      "seconds": 88.94006727093172,
+      "result": "pass"
+    },
+    {
+      "runtime": "X64 IDE native x64sc",
+      "host": "stock",
+      "drive": "stock",
+      "case": "dtb",
+      "profile": "standard",
+      "model": 1542,
+      "standard": "NTSC",
+      "cycles": 112883760,
+      "bytes": 44956,
+      "seconds": 110.37493766683289,
+      "result": "pass"
+    },
+    {
+      "runtime": "X64 IDE native x64sc",
+      "host": "iffy",
+      "drive": "iffy",
+      "case": "dtb",
+      "profile": "standard",
+      "model": 1542,
+      "standard": "NTSC",
+      "cycles": 127407332,
+      "bytes": 44956,
+      "seconds": 124.57572575362022,
+      "result": "pass"
+    },
+    {
+      "runtime": "X64 IDE native x64sc",
+      "host": "iffy",
+      "drive": "iffy",
+      "case": "dtbfast",
+      "profile": "standard",
+      "model": 1542,
+      "standard": "NTSC",
+      "validatedFrames": 352,
+      "cycles": 90961803,
+      "bytes": 44956,
+      "seconds": 88.94019242615353,
+      "result": "pass"
+    },
+    {
+      "runtime": "X64 IDE native x64sc",
+      "host": "stock",
+      "drive": "stock",
+      "case": "dtb",
+      "profile": "standard",
+      "model": 1542,
+      "standard": "NTSC",
+      "cycles": 112671653,
+      "bytes": 44956,
+      "seconds": 110.16754470876967,
+      "result": "pass"
+    },
+    {
+      "runtime": "X64 IDE native x64sc",
+      "host": "iffy",
+      "drive": "iffy",
+      "case": "dtb",
+      "profile": "standard",
+      "model": 1542,
+      "standard": "NTSC",
+      "cycles": 127407692,
+      "bytes": 44956,
+      "seconds": 124.57607775268154,
+      "result": "pass"
+    },
+    {
+      "runtime": "X64 IDE native x64sc",
+      "host": "iffy",
+      "drive": "iffy",
+      "case": "dtbfast",
+      "profile": "standard",
+      "model": 1542,
+      "standard": "NTSC",
+      "validatedFrames": 352,
+      "cycles": 90962190,
+      "bytes": 44956,
+      "seconds": 88.94057082514446,
+      "result": "pass"
+    }
+  ]
+}

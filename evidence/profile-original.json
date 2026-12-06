@@ -1,0 +1,20 @@
+{
+  "capture": "X64 IDE native aggregate profiler, one video frame per window",
+  "windows": 757,
+  "sampledCycles": 12940915,
+  "nodes": {
+    "Other C64 execution": 290074,
+    "VIC bus stalls": 812881,
+    "Standard IEC": 32783,
+    "IEC symbols and raster pacing": 5894158,
+    "Frame reception": 154187,
+    "Waiting for drive to prepare frame": 5155147,
+    "Interrupts": 37591,
+    "Placement and transfer control": 231444,
+    "CRC": 207267,
+    "Frame validation": 125383
+  },
+  "kernalSHA256": "da7e9bf54bdedb5fe373aff6d67855b7d3881f4d4c15c46834a6fb73754049d9",
+  "driveSHA256": "3f429df076bada13c5b3d4961d639aa2330f5e633a2eeebbada78d61f8aa9150",
+  "profilerSHA256": "f270459a6b01ce50f06a772e221538cf0dd24620e9cda975aa72cf85ece98438"
+}

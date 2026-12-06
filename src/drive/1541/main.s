@@ -39,6 +39,9 @@ wanted = $49
 dtype = $32
 control_kind = $33
 cached = $3a
+grant_command = $9b
+word_count = $ae
+word_spill = $af
 grant = $40
 free_blocks = $4c
 basic_next = $4e
@@ -47,6 +50,7 @@ filename = $0240
 linebuf = $0280
 statusbuf = $02c0
 .segment "CODE"
+.include "profile.inc"
 reset:
     sei
     cld
@@ -384,6 +388,8 @@ delay_80_d:
     rts
 .include "media.inc"
 .include "dos.inc"
+.include "track.inc"
 .include "peer.inc"
+.include "decode.inc"
 .segment "VECTORS"
     .word reset,reset,reset

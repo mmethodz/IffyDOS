@@ -5,9 +5,10 @@ dt1lo = $1c04
 dt1hi = $1c05
 difr = $1c0d
 raw = $0300
-rawheader = $0460
-decoded = $0500
-header = $0470
+rawheader = $04d0
+decoded = $0507               ; sector payload lands at frame+10
+legacy_data = $06f0
+header = $04e0
 rawptr = $20
 destptr = $22
 codes = $24
@@ -67,17 +68,11 @@ density_set:
     sta motor
     sta diskpb
     rts
-; Wait for a complete SYNC boundary. Timer 1 bounds the wait even on no disk.
+; Catch the trailing edge of the current or next SYNC. Timer 1 bounds the wait even on no disk.
 next_sync:
     lda #$ff
     sta dt1lo
     sta dt1hi
-next_sync_leave:
-    lda difr
-    and #$40
-    bne media_fail
-    lda diskpb
-    bpl next_sync_leave
 next_sync_enter:
     lda difr
     and #$40
@@ -108,39 +103,92 @@ ready:
     clv
     lda diskpa
 .endmacro
+; Preserve X as the five-byte GCR group index. Frequent V tests make byte
+; sampling cheap; the VIA deadline still bounds a lost disk clock.
+.macro lane_byte
+    .local wait,ready
+wait:
+    .repeat 4
+        bvs ready
+    .endrepeat
+    lda difr
+    and #$40
+    beq wait
+    jmp media_fail
+ready:
+    clv
+    lda diskpa
+.endmacro
+capture_first = $b0
+lane0 = raw
+lane1 = raw+65
+lane2 = raw+130
+lane3 = raw+195
+lane4 = raw+260
+lane_a = $0250
+lane_d = lane_a+65
 capture_header:
     jsr next_sync
     bcs capture_header_ret
-    ldx #0
+    rawbyte
+    cmp #$52            ; first eight encoded bits of the public $08 block ID
+    bne media_fail
+    sta rawheader
+    ldx #1
 capture_header_byte:
     rawbyte
     sta rawheader,x
     inx
     cpx #10
     bne capture_header_byte
-    lda rawheader
-    cmp #$52            ; first eight encoded bits of the public $08 block ID
-    bne media_fail
     clc
 capture_header_ret:
     rts
 capture_data:
+.ifdef DRIVE_PROFILE
+    read_drive_timer profile_raw_start
+.endif
     jsr next_sync
-    bcs capture_data_ret
-    ldx #0
-capture_data_page:
-    rawbyte
-    sta raw,x
+    jcs capture_data_ret
+    lda #0
+    sta rawptr
+    ldx #$ff
+capture_group:
+    lane_byte
     inx
-    bne capture_data_page
-capture_data_tail:
-    rawbyte
-    sta raw+$100,x
-    inx
-    cpx #69
-    bne capture_data_tail
+    cpx #65
+    jeq capture_last
+    sta capture_first
+    sta lane0,x
+    lane_byte
+    sta lane1,x
+    tay
+    lda gcr_page_a,y
+    sta rawptr+1
+    lane_byte
+    sta lane2,x
+    ldy capture_first
+    lda (rawptr),y
+    sta lane_a,x
+    lane_byte
+    sta lane3,x
+    tay
+    lda gcr_page_d,y
+    sta rawptr+1
+    lane_byte
+    sta lane4,x
+    tay
+    lda (rawptr),y
+    sta lane_d,x
+    jmp capture_group
+capture_last:
     clc
 capture_data_ret:
+.ifdef DRIVE_PROFILE
+    php
+    jsr profile_raw_end
+    plp
+.endif
     rts
 
 ; Each group of five disk bytes contains eight five-bit symbols. Direct bit
@@ -277,17 +325,7 @@ gcr_inverse:
     .byte $ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,8,0,1,$ff,12,4,5
     .byte $ff,$ff,2,3,$ff,15,6,7,$ff,9,10,11,$ff,13,14,$ff
 decode_header:
-    lda #<rawheader
-    sta rawptr
-    lda #>rawheader
-    sta rawptr+1
-    lda #<header
-    sta destptr
-    lda #>header
-    sta destptr+1
-    lda #2
-    sta remain
-    jsr decode
+    jsr unpack_header
     bcs decode_header_ret
     lda header+2
     eor header+3
@@ -396,6 +434,7 @@ read_sector:
     lda #90
     sta searches
 read_sector_search:
+    node 1
     jsr capture_header
     bcs read_sector_again
     lda rawheader+2
@@ -427,17 +466,8 @@ read_sector_bad:
     sec
     rts
 read_sector_body:
-    lda #<raw
-    sta rawptr
-    lda #>raw
-    sta rawptr+1
-    lda #<decoded
-    sta destptr
-    lda #>decoded
-    sta destptr+1
-    lda #65
-    sta remain
-    jsr decode
+    node 3
+    jsr decode_sector
     bcs read_sector_bad
     lda decoded
     cmp #7
@@ -445,8 +475,11 @@ read_sector_body:
     ldx #0
     lda #0
 read_sector_xor:
-    eor decoded+1,x
+    .repeat 16,I
+        eor decoded+1+I*16,x
+    .endrepeat
     inx
+    cpx #16
     bne read_sector_xor
     cmp decoded+257
     bne read_sector_bad

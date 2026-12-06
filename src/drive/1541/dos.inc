@@ -113,7 +113,7 @@ status_text:
 statuslo: .lobytes msgok,msgboot,msgnofile,msgprotect,msgsyntax,msgbusy,msgread
 statushi: .hibytes msgok,msgboot,msgnofile,msgprotect,msgsyntax,msgbusy,msgread
 msgok: .byte "00,OK,00,00",13
-msgboot: .byte "73,IFFYDOS 1541 0.1,00,00",13
+msgboot: .byte "73,IFFYDOS 1541 0.2,00,00",13
 msgnofile: .byte "62,FILE NOT FOUND,00,00",13
 msgprotect: .byte "26,WRITE PROTECT ON,00,00",13
 msgsyntax: .byte "30,SYNTAX ERROR,00,00",13

@@ -1,30 +1,44 @@
 ; Shared by the KERNAL and the BASIC SYS utility. All conventional traffic
 ; below enters the published KERNAL table. Only granted frames drive CIA2.
+.ifdef WEDGE
+peerstate = peerwork
 blockbuf = peerwork
-hdr = peerwork+128
-token = peerwork+138
-seq = peerwork+140
-offset = peerwork+142
-nonce = peerwork+145
-peer_unit = peerwork+149
-peer_request = peerwork+150
-peer_index = peerwork+151
-peer_size = peerwork+152
-peer_op = peerwork+153
-peer_try = peerwork+154
-peer_total = peerwork+155
-crc_lo = peerwork+156
-crc_hi = peerwork+157
-wire_data = peerwork+158
-wire_bits = peerwork+159
-wire_latch = peerwork+160
-target_addr = peerwork+161
-reloc = peerwork+163
-ptr_copy = peerwork+165
-peer_eof = peerwork+167
-peer_err = peerwork+168
-pair_serial = peerwork+169
-peer_frames = peerwork+170
+hdr = peerstate+128
+token = peerstate+138
+.else
+peerstate = peerwork+128
+hdr = peerwork
+blockbuf = peerwork+10
+token = peerstate+252
+.endif
+.export hdr, blockbuf, token, seq, crc_lo, target_addr, peer_frames
+seq = peerstate+140
+offset = peerstate+142
+nonce = peerstate+145
+peer_unit = peerstate+149
+peer_request = peerstate+150
+peer_index = peerstate+151
+peer_size = peerstate+152
+peer_op = peerstate+153
+peer_try = peerstate+154
+peer_total = peerstate+155
+crc_lo = peerstate+156
+crc_hi = peerstate+157
+wire_data = peerstate+158
+wire_bits = peerstate+159
+wire_latch = peerstate+160
+target_addr = peerstate+161
+reloc = peerstate+163
+ptr_copy = peerstate+165
+peer_eof = peerstate+167
+peer_err = peerstate+168
+pair_serial = peerstate+169
+peer_frames = peerstate+170
+file_base = peerstate+171         ; address corresponding to byte 0 (PRG prefix)
+file_end = peerstate+173
+span_end = peerstate+175
+ordinal_twice = peerstate+177
+sector_seen = peerstate+179       ; two fragment bits per logical sector
 .include "crc.inc"
 pair_unit:
     stx peer_request
@@ -67,7 +81,7 @@ pair_unit:
     cmp #'Q'
     jne pair_failed
     lda blockbuf+3
-    cmp #1
+    cmp #2
     jne pair_failed
     lda blockbuf+14
     cmp #128
@@ -298,6 +312,8 @@ receipt:
     lda peer_op
     cmp #'G'
     beq @send
+    cmp #'T'
+    beq @send
     lda seq+1
     jsr hex_append
     lda seq
@@ -306,6 +322,13 @@ receipt:
     jsr control_open
     bcs @bad
     lda #10
+.ifdef DRIVE_PROFILE
+    ldx peer_op
+    cpx #'D'
+    bne :+
+    lda #42
+:
+.endif
     jsr control_read
     bcs @bad
     lda blockbuf
@@ -329,6 +352,18 @@ receipt:
     lda blockbuf+6
     cmp seq+1
     bne @bad
+    .ifdef DRIVE_PROFILE
+        ldx peer_op
+        cpx #'D'
+        bne :+
+        ldx #31
+@stats:
+        lda blockbuf+8,x
+        sta $0e80,x
+        dex
+        bpl @stats
+:
+    .endif
     lda blockbuf+7
     cmp #128
     bne @bad
@@ -340,6 +375,11 @@ receipt:
 load_dispatch:
     cmp #0
     jne base_load
+    lda $d015
+    bne @ordinary
+    lda $d01a                 ; an active raster IRQ owns video timing
+    and #1
+    bne @ordinary
     lda peer_unit
     beq @ordinary
     cmp $ba
@@ -378,6 +418,9 @@ base_load:
     jmp fileload
 .endif
 fast_load:
+.ifndef WEDGE
+    jsr group_video_standard
+.endif
     lda $c1
     sta ptr_copy
     lda $c2
@@ -390,6 +433,15 @@ fast_load:
     sta offset+1
     sta offset+2
     sta peer_frames
+.ifndef WEDGE
+    sta peerstate+254
+    sta peerstate+255
+.endif
+    ldx #63
+@clear_seen:
+    sta sector_seen,x
+    dex
+    bpl @clear_seen
     lda peer_request
     jsr $ffb1
     lda #$f0
@@ -407,7 +459,11 @@ fast_load:
     jsr $ffae
     jsr peer_status
     jcs fast_unavailable
-    lda #'G'
+    .ifdef WEDGE
+        lda #'G'
+    .else
+        lda #'T'
+    .endif
     jsr receipt
     jcs fast_unavailable
 @block:
@@ -427,73 +483,134 @@ fast_load:
     jsr valid_frame
     bcc @commit
 @retry:
+.ifndef WEDGE
+    inc peerstate+254
+    bne :+
+    inc peerstate+255
+:
+.endif
     jsr $ffab
     dec peer_try
     bne @again
     jmp fast_fail
 @commit:
     ldy #0
-    lda offset
-    ora offset+1
-    ora offset+2
-    bne @check_span
+    lda seq
+    ora seq+1
+    bne @position
+    lda hdr+6
+    ora hdr+8
+    jne fast_fail
     lda hdr+9
     cmp #2
     jcc fast_fail
-    lda blockbuf
-    sta $c1
+    ldx blockbuf
     lda blockbuf+1
-    sta $c2
-    lda $b9
+    ldy $b9
     bne :+
-    lda reloc
-    sta $c1
+    ldx reloc
     lda reloc+1
-    sta $c2
-:   ldy #2
-@check_span:
-    sty peer_index
-    tya
-    cmp hdr+9
-    beq @advance
-    lda $c2
-    cmp #8
+:   sta file_end+1
+    stx file_end
+    txa
+    sec
+    sbc #2
+    sta file_base
+    lda file_end+1
+    sbc #0
     jcc fast_fail
-.ifdef WEDGE
-    cmp #$c0
-.else
-    cmp #$ce
-.endif
-    jcs fast_fail
-    lda hdr+9
+    sta file_base+1
+    ldy #2
+@position:
+    sty peer_index
+    ; A 1541 sector contributes 254 file bytes. File byte zero is the
+    ; two-byte PRG prefix, immediately before the caller's load address.
+    lda hdr+6
+    asl
+    sta ordinal_twice
+    lda #0
+    rol
+    sta ordinal_twice+1
+    lda file_base
     sec
-    sbc peer_index
-    sec
-    sbc #1
+    sbc ordinal_twice
+    sta $c1
+    lda file_base+1
+    sbc ordinal_twice+1
     clc
-    adc $c1
+    adc hdr+6
+    jcs fast_fail
+    sta $c2
+    lda hdr+8
+    beq @bounds
+    lda $c1
+    clc
+    adc #128
+    sta $c1
+    bcc @bounds
+    inc $c2
+    jeq fast_fail
+@bounds:
+    lda $c1
+    clc
+    adc peer_index
     lda $c2
     adc #0
+    cmp #8
+    jcc fast_fail
+    lda $c1
+    clc
+    adc hdr+9
+    sta span_end
+    lda $c2
+    adc #0
+    jcs fast_fail
+    sta span_end+1
 .ifdef WEDGE
     cmp #$c0
 .else
     cmp #$ce
 .endif
-    jcs fast_fail
+    bcc @range_ok
+    jne fast_fail
+    lda span_end
+    jne fast_fail
+@range_ok:
+    lda hdr+6
+    and #3
+    asl
+    ora hdr+8
+    tax
+    lda seen_bits,x
+    sta ordinal_twice
+    lda hdr+6
+    lsr
+    lsr
+    tax
+    lda sector_seen,x
+    and ordinal_twice
+    jne fast_fail
+    lda sector_seen,x
+    ora ordinal_twice
+    sta sector_seen,x
+    ldy peer_index
 @copy:
     cpy hdr+9
-    beq @advance
-@store:
+    beq @end
     lda blockbuf,y
-    sty peer_index
-    ldy #0
     sta ($c1),y
-    ldy peer_index
     iny
-    inc $c1
     bne @copy
-    inc $c2
-    jmp @copy
+@end:
+    lda file_end
+    cmp span_end
+    lda file_end+1
+    sbc span_end+1
+    bcs @advance
+    lda span_end
+    sta file_end
+    lda span_end+1
+    sta file_end+1
 @advance:
     inc peer_frames
     lda offset
@@ -520,6 +637,21 @@ fast_load:
     jsr $ffab
     jmp fast_fail
 @done:
+    lda file_end
+    sec
+    sbc file_base
+    cmp offset
+    jne fast_fail
+    ; CMP changes carry, so compute the word difference again.
+    lda file_end
+    sec
+    sbc file_base
+    lda file_end+1
+    sbc file_base+1
+    cmp offset+1
+    jne fast_fail
+    lda offset+2
+    jne fast_fail
     jsr $ffab
     lda #3
     sta peer_try
@@ -534,8 +666,8 @@ fast_load:
 @confirmed:
     jsr control_close
     jsr file_close
-    ldx $c1
-    ldy $c2
+    ldx file_end
+    ldy file_end+1
     jsr restore_peer_ptr
     lda #$40
     sta $90
@@ -575,6 +707,14 @@ fast_fail:
     sec
     rts
 restore_peer_ptr:
+.ifndef WEDGE
+    lda display_saved
+    beq :+
+    sta $d011
+    lda #0
+    sta display_saved
+:
+.endif
     lda ptr_copy
     sta $c1
     lda ptr_copy+1
@@ -597,22 +737,30 @@ valid_frame:
     bne @bad
     dex
     bpl @id
-    ldx #2
-@offset:
-    lda hdr+6,x
-    cmp offset,x
+    lda hdr+7
     bne @bad
-    dex
-    bpl @offset
+    lda hdr+8
+    cmp #2
+    bcs @bad
+    tax
     lda hdr+9
     beq @bad
-    cmp #129
+.ifdef WEDGE
+    cmp fragment_limit,x
     bcs @bad
-    cmp #128
-    beq :+
-    lda hdr+1
+.else
+    cpx #0
+    bne @bad
+    cmp #255
     beq @bad
-:
+.endif
+.ifndef WEDGE
+    jsr packet_crc
+    cpx target_addr
+    bne @bad
+    cmp target_addr+1
+    bne @bad
+.else
     jsr crc_init
     ldy #0
 @header:
@@ -634,11 +782,75 @@ valid_frame:
     lda crc_hi
     cmp target_addr+1
     bne @bad
+.endif
     clc
     rts
 @bad:
     sec
     rts
+.ifndef WEDGE
+; A holds the high CRC byte and X the low byte. The full-sector receiver
+; already has a contiguous staging buffer; neither pass touches user RAM.
+packet_crc:
+    lda #<blockbuf
+    sta $c1
+    lda #>blockbuf
+    sta $c2
+    lda hdr+9
+    lsr
+    lsr
+    lsr
+    sta peer_total
+    lda hdr+9
+    and #7
+    sta peer_index
+    lda #$ff
+    ldx #$ff
+    .repeat 10,I
+        eor hdr+I
+        tay
+        txa
+        eor crc_table_hi,y
+        ldx crc_table_lo,y
+    .endrepeat
+    ldy peer_total
+    beq @last
+@eight:
+    .repeat 8,I
+        ldy #I
+        eor ($c1),y
+        tay
+        txa
+        eor crc_table_hi,y
+        ldx crc_table_lo,y
+    .endrepeat
+    tay
+    lda $c1
+    clc
+    adc #8
+    sta $c1
+    bcc :+
+    inc $c2
+:   tya
+    dec peer_total
+    bne @eight
+@last:
+    ldy #0
+@tail:
+    cpy peer_index
+    beq @done
+    sty peer_total
+    eor ($c1),y
+    tay
+    txa
+    eor crc_table_hi,y
+    ldx crc_table_lo,y
+    ldy peer_total
+    iny
+    bne @tail
+@done:
+    rts
+.endif
 fast_receive:
     php
     lda $dd00
@@ -659,7 +871,7 @@ fast_receive:
     bne @hand
     dec peer_total
     bne @hand
-    beq @bad
+    jeq @bad
 @ack:
     sei
     lda wire_latch
@@ -670,8 +882,71 @@ fast_receive:
     bmi @ready
     dex
     bne @release
-    beq @bad
+    jeq @bad
 @ready:
+.ifndef WEDGE
+    lda $dd00
+    and #$3f
+    sta group_xor
+    lsr
+    lsr
+    eor group_xor
+    ; All driven lower bits are 0..2; the same latch is present in every cell.
+    sta group_xor
+    ldy #0
+    sty group_cursor
+    lda #34
+    sta group_limit
+@group:
+    jsr group_receive
+    jcs @bad
+    tya
+    clc
+    adc #8
+    tay
+@count:
+    dec group_limit
+    beq @received
+    cpy #0
+    bne @group
+    ldx #15
+@preserve:
+    lda hdr,x
+    sta spill_header,x
+    dex
+    bpl @preserve
+    inc group_cursor
+    bne @group
+@received:
+    ldy #11
+@spill:
+    lda hdr,y
+    eor group_xor
+    sta hdr+256,y
+    dey
+    bpl @spill
+    ldy #15
+@restore_header:
+    lda spill_header,y
+    sta hdr,y
+    dey
+    bpl @restore_header
+    ldy #0
+@page:
+    dey
+@unmask:
+    lda hdr,y
+    eor group_xor
+    sta hdr,y
+    dey
+    cpy #$ff
+    bne @unmask
+    ldx hdr+9
+    lda blockbuf,x
+    sta target_addr
+    lda blockbuf+1,x
+    sta target_addr+1
+.else
     ldy #0
 @header:
     jsr fast_byte
@@ -698,6 +973,7 @@ fast_receive:
     jsr fast_byte
     bcs @bad
     sta target_addr+1
+.endif
     plp
     clc
     rts
@@ -708,52 +984,72 @@ fast_receive:
     sec
     rts
 fast_byte:
-    lda #8
-    sta wire_bits
-@symbol:
-    ldx #0
-@wait:
-    lda $dd00
-    bpl @one
-    and #$40
-    beq @zero
-    dex
-    bne @wait
-    beq @bad
-@one:
-    sec
-    ror wire_data
+.ifndef WEDGE
+.include "group.inc"
+.else
     lda wire_latch
     ora #$10
     sta $dd00
     ldx #0
-@wait_one:
+@offer:
     bit $dd00
-    bmi @release
+    bpl @ready
     dex
-    bne @wait_one
+    bne @offer
     beq @bad
-@zero:
-    clc
-    ror wire_data
+@ready:
+    ; Arm only where the next two raster lines cannot steal a character row.
+    ; Sprites use the fully paced ordinary LOAD path.
+@raster:
+    lda $d012
+    sec
+    sbc $d011
+    and #7
+    beq @raster
+    cmp #6
+    bcs @raster
     lda wire_latch
-    ora #$20
     sta $dd00
+    .repeat 13
+        nop
+    .endrepeat
+    lda $dd00
+    and #$c0
+    lsr
+    lsr
+    sta wire_data
+    .repeat 5
+        nop
+    .endrepeat
+    .repeat 2
+        lda $dd00
+        and #$c0
+        ora wire_data
+        lsr
+        lsr
+        sta wire_data
+        nop
+        nop
+        nop
+    .endrepeat
+    lda $dd00
+    and #$c0
+    ora wire_data
+    sta wire_data
     ldx #0
-@wait_zero:
-    bit $dd00
-    bvs @release
+@idle:
+    lda $dd00
+    cmp #$c0
+    bcs @done
     dex
-    bne @wait_zero
-    beq @bad
-@release:
-    lda wire_latch
-    sta $dd00
-    dec wire_bits
-    bne @symbol
-    lda wire_data
-    clc
-    rts
+    bne @idle
 @bad:
     sec
     rts
+@done:
+    lda wire_data
+    clc
+    rts
+.endif
+seen_bits: .byte 1,2,4,8,16,32,64,128
+fragment_limit: .byte 129,127

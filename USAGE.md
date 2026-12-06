@@ -1,4 +1,4 @@
-# Trying IffyDOS 0.1
+# Trying IffyDOS 0.2
 
 IffyDOS is a development build for an emulated C64 and 1541. Its C64 ROM boots into the IffyDOS command prompt. To use Commodore BASIC V2, keep your existing C64 KERNAL and use the RAM utility on the supplied disk.
 
@@ -31,7 +31,7 @@ At the prompt, type the following lines. The directory comes from the mounted di
 SYS51200
 ```
 
-`!PAIR 8` prints `IFFYDOS PEER` for a verified peer. An unpaired unit uses conventional IEC. `!OFF` returns the session to conventional reads. `@` reads the last drive status. `@#8` selects a verified default device. `!DOS 8,"I"` and `@I` send the literal initialize command. `/NAME` loads at the BASIC program start and `%NAME` uses the address in the PRG header. In the DOS prompt, F1 lists the directory and F3 starts a `/filename` command.
+`!PAIR 8` prints `IFFYDOS PEER` for a verified peer. The paired replacement KERNAL temporarily blanks the display during a foreground LOAD and restores it when the operation returns. Use `!VISIBLE 8` to keep the picture on during paired transfers. Active sprites or raster interrupts select ordinary IEC. Foreground blanking assumes the standard KERNAL raster-compare high bit. Applications that program their own raster compare while its interrupt is masked can use `!VISIBLE 8`. The BASIC RAM utility keeps the display on and uses its own smaller frame receiver. An unpaired unit uses conventional IEC. `!OFF` returns the session to conventional reads. `@` reads the last drive status. `@#8` selects a verified default device. `!DOS 8,"I"` and `@I` send the literal initialize command. `/NAME` loads at the BASIC program start and `%NAME` uses the address in the PRG header. In the DOS prompt, F1 lists the directory and F3 starts a `/filename` command.
 
 ## Use stock BASIC V2
 

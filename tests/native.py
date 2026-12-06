@@ -14,6 +14,7 @@ import time
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"tools"))
 from disk import fixture_payload
+from media_cases import fragmented_media, check_fragmented
 
 
 class Resident:
@@ -88,11 +89,14 @@ class Resident:
         return screen
 
 
-def main(args):
+def main(args, observe=None):
     with tempfile.TemporaryDirectory(prefix="iffydos-") as lab:
-        dist=ROOT/"dist"
+        dist=getattr(args,"bundle",ROOT/"dist").resolve()
         disk=dist/("iffydos-benchmark.d64" if args.case.startswith("dtb") else "iffydos-test.d64")
         disk=Path(shutil.copyfile(disk,Path(lab)/disk.name))
+        if args.case=="fragmented":
+            medium,random_payload=fragmented_media()
+            disk.write_bytes(medium)
         cmd=[str(args.vice.resolve()),"-no-redirect-streams","-default","-sound","-sounddev","web","-warp",
              "-logfile",str(Path(lab)/"vice.log"),"-directory",str(args.data.resolve()),
              "-model","ntsc" if args.ntsc else "pal","-drive8type",str(args.model),
@@ -114,7 +118,9 @@ def main(args):
                 mon.until(lambda:"READY." in mon.screen())
                 result=dict(runtime="X64 IDE native x64sc",host=args.host,drive=args.drive,case=args.case,
                             profile=args.profile,model=args.model,standard="NTSC" if args.ntsc else "PAL")
-                if args.case=="status":
+                if args.case=="fragmented":
+                    check_fragmented(mon,result,random_payload)
+                elif args.case=="status":
                     if args.host=="stock":
                         mon.type("10 OPEN15,8,15:INPUT#15,A,B$,C,D:PRINTB$:CLOSE15")
                     screen=mon.run("!STATUS 8" if args.host=="iffy" else "RUN")
@@ -178,12 +184,12 @@ def main(args):
                     benchmark=args.case.startswith("bench") or large
                     if benchmark:
                         mon.run('LOAD"BENCH",8,1')
-                    paired=args.case in ("fast","fastshort","benchfast","dtbfast")
+                    paired=args.case in ("fast","fastshort","benchfast","dtbfast","dtbvisible")
                     if paired:
                         if args.host=="stock":
                             mon.run('LOAD"IFFYBOOT",8')
                             mon.run("RUN")
-                        pairing=mon.run("!PAIR 8")
+                        pairing=mon.run("!VISIBLE 8" if args.case=="dtbvisible" else "!PAIR 8")
                         assert "IFFYDOS PEER" in pairing,pairing
                         if args.host=="stock":
                             mon.run("EXIT")
@@ -191,7 +197,12 @@ def main(args):
                     name="IFFYTEST" if longer else "SINGLE"
                     command=("SYS3075" if large else "SYS3072") if benchmark else f'LOAD"{name}",8,1'
                     try:
-                        mon.run(command,150)
+                        if observe:
+                            mon.type(command)
+                            observe(mon)
+                            mon.until(lambda: mon.screen().rstrip(" @").endswith("READY."),150)
+                        else:
+                            mon.run(command,150)
                     except RuntimeError:
                         if paired and args.host=="stock":
                             sym=next(l for l in (ROOT/"build/wedge/symbols.lbl").read_text().splitlines() if l.endswith(" .peerwork"))
@@ -203,14 +214,22 @@ def main(args):
                         expected=fixture_payload(size) if longer else b"\x5a"
                         assert mon.ram(0x2000,size)==expected
                     if paired:
-                        frames=(size+2+127)//128
+                        full, tail = divmod(size+2,254)
+                        frames=2*full+(tail+127)//128
+                        if args.host=='iffy':
+                            frames=full+bool(tail)
+                        if getattr(args,'legacy_frames',False):
+                            frames=(size+129)//128
                         if args.host=="iffy":
-                            counter=0xceaa
+                            counter=0xceaa if getattr(args,'legacy_frames',False) else 0xcf2a
                         else:
                             sym=next(l for l in (ROOT/"build/wedge/symbols.lbl").read_text().splitlines() if l.endswith(" .peerwork"))
                             counter=int(sym.split()[1],16)+170
-                        assert mon.ram(counter,1)[0]==frames % 256
+                        actual=mon.ram(counter,1)[0]
+                        assert actual==frames % 256,(actual,frames,mon.ram(0xf00,9).hex(),mon.ram(0xcf7e,2).hex())
                         result["validatedFrames"]=frames
+                        if args.host=="iffy" and not getattr(args,"legacy_frames",False):
+                            result["frameRetries"]=int.from_bytes(mon.ram(0xcf7e,2),"little")
                     if benchmark:
                         record=mon.ram(0x0f00,9)
                         end=(0x1000 if large else 0x2000)+size
@@ -221,6 +240,7 @@ def main(args):
                 result["result"]="pass"
                 print(json.dumps(result),flush=True)
                 mon.call(15)
+                return result
             finally:
                 timer.cancel()
                 if process.poll() is None:
@@ -234,7 +254,7 @@ if __name__=="__main__":
     p.add_argument("data",type=Path)
     p.add_argument("host",choices=["iffy","stock"])
     p.add_argument("drive",choices=["iffy","stock"])
-    p.add_argument("case",choices=["status","dir","short","long","fast","fastshort","bench","benchfast","dtb","dtbfast","keyboard","aliases","fallback","save","about","virtual"])
+    p.add_argument("case",choices=["status","dir","short","long","fast","fastshort","bench","benchfast","dtb","dtbfast","dtbvisible","keyboard","aliases","fallback","save","about","virtual","fragmented"])
     p.add_argument("--profile",default="standard")
     p.add_argument("--ntsc",action="store_true")
     p.add_argument("--no-tde",action="store_true")

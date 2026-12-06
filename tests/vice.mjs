@@ -121,7 +121,7 @@ try {
         await complete(benchmark?"SYS3072":'LOAD"'+file+'",8,1',longer?120000:35000);
         const bytes=ram(0x2000,longer?16384:1);
         for(let i=0;i<bytes.length;i++) assert.equal(bytes[i],longer?(i*73+(i>>7)+19)&255:0x5a,"payload offset "+i);
-        if(paired && host==="iffy") assert.equal(ram(0xceaa,1)[0],longer?129:1,"committed private frames");
+        if(paired && host==="iffy") assert.equal(ram(0xcf2a,1)[0],longer?65:1,"committed private frames");
         if(benchmark) {
             const result=ram(0x0f00,8);
             assert.deepEqual(result.slice(4,7),[0,0x60,0]);

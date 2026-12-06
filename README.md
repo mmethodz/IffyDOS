@@ -2,9 +2,11 @@
 
 **Clean-room disclaimer.** No JiffyDOS ROM was disassembled, inspected, copied, or used to build IffyDOS. IffyDOS was written from scratch using publicly available documentation as its sole technical reference. Its firmware and serial protocol are original. The same disclaimer ships with every ROM bundle. [Packaged notice](NOTICE.txt)
 
-The 0.1.0 development build includes an 8 KiB C64 KERNAL, a 16 KiB read-only 1541 DOS ROM, seven regional keyboard and character-ROM pairs, and a RAM utility for stock BASIC V2. The paired ROMs load real PRGs through the emulated IEC bus in X64 IDE’s native VICE runtime. Finnish and Swedish share the Scandic profile. Danish and Norwegian have individual layouts. The remaining profiles cover US/UK English, German, Polish and French. Physical C64 Ultimate qualification and the public redistribution license are pending.
+The 0.2.0 development build includes an 8 KiB C64 KERNAL, a 16 KiB read-only 1541 DOS ROM, seven regional keyboard and character-ROM pairs, and a RAM utility for stock BASIC V2. The paired ROMs load real PRGs through the emulated IEC bus in X64 IDE’s native VICE runtime. Finnish and Swedish share the Scandic profile. Danish and Norwegian have individual layouts. The remaining profiles cover US/UK English, German, Polish and French. Physical C64 Ultimate qualification and the public redistribution license are pending.
 
-Run `python tools/build.py` with ca65 and ld65 on PATH. The output bundle is `dist/iffydos-0.1.0-dev.zip`. [Trying the build](USAGE.md) · [Measured performance](evidence/benchmark.md) · [Public references and implementation scope](governance/references.md)
+In 20 fresh NTSC 1541-II sessions the foreground paired LOAD took a median 11.93 seconds for 44,956 bytes. The published physical JiffyDOS measurement is 12.0 seconds. The `!VISIBLE 8` option keeps the display on and took 13.54 seconds. [Measurements and profiler nodes](evidence/benchmark.md)
+
+Run `python tools/build.py` with ca65 and ld65 on PATH. The output bundle is `dist/iffydos-0.2.0-dev.zip`. [Trying the build](USAGE.md) · [Measured performance](evidence/benchmark.md) · [Public references and implementation scope](governance/references.md)
 
 ## Engineering and governance plan
 

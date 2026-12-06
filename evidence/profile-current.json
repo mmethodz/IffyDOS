@@ -1,0 +1,35 @@
+{
+  "capture": "X64 IDE native aggregate profiler, one video frame per window",
+  "windows": 93,
+  "sampledCycles": 1589835,
+  "nodes": {
+    "Other C64 execution": 116350,
+    "VIC bus stalls": 0,
+    "Standard IEC": 27841,
+    "CRC": 167365,
+    "Placement and transfer control": 158931,
+    "Interrupts": 7721,
+    "Waiting for drive to prepare frame": 689215,
+    "Frame reception": 117379,
+    "IEC symbols and raster pacing": 302104,
+    "Frame validation": 2929
+  },
+  "kernalSHA256": "f7177e0bc90211a367c83b0772e83de5b13893d1476a9df8effa5e53c9c11f97",
+  "driveSHA256": "a88b3020a526de25956a343f7f6f7fc0d3743a4a0fa2f29680f056bc1e7ab35f",
+  "profilerSHA256": "f270459a6b01ce50f06a772e221538cf0dd24620e9cda975aa72cf85ece98438",
+  "verifiedLoad": {
+    "runtime": "X64 IDE native x64sc",
+    "host": "iffy",
+    "drive": "iffy",
+    "case": "dtbfast",
+    "profile": "standard",
+    "model": 1542,
+    "standard": "NTSC",
+    "validatedFrames": 177,
+    "frameRetries": 0,
+    "cycles": 12193176,
+    "bytes": 44956,
+    "seconds": 11.922184740840692,
+    "result": "pass"
+  }
+}

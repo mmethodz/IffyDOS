@@ -10,10 +10,11 @@ import zipfile
 
 from disk import fixtures, fixture_payload, make_disk
 from font import charset
+from gcr import tables as gcr_tables
 from keymaps import PROFILES, write_include
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0-dev"
+VERSION = "0.2.0-dev"
 
 
 def digest(data):
@@ -32,7 +33,7 @@ def locate(name, directory):
     raise SystemExit(f"Cannot find {name}. Set CC65_BIN or pass --cc65-bin.")
 
 
-def build(directory, output, build_dir):
+def build(directory, output, build_dir, profile_drive=False):
     ca, ld = [locate(n, directory) for n in ("ca65","ld65")]
     output.mkdir(parents=True, exist_ok=True)
     build_dir.mkdir(parents=True, exist_ok=True)
@@ -54,6 +55,8 @@ def build(directory, output, build_dir):
         dest = build_dir/tag
         dest.mkdir(exist_ok=True)
         args = [ca, str(ROOT/source), "-g", "-o", str(dest/"image.o")]
+        if profile_drive and kind in ("drive","kernal"):
+            args.extend(["-D","DRIVE_PROFILE=1"])
         for inc in (ROOT/"src", *includes):
             args.extend(["-I",str(inc)])
         subprocess.run(args, check=True)
@@ -77,7 +80,10 @@ def build(directory, output, build_dir):
         chargen = store(f"iffydos-chargen-{profile}.rom",font,"c64-chargen","C64","ChargenName")
         keyboards.append(dict(keyboardLayoutId=profile, locales=aliases,
                               kernal=kernal, chargen=chargen, nationalLetters=letters))
-    drive = assemble("drive", "src/drive/1541/main.s","1541",(ROOT/"src/drive/1541",))
+    drive_dir = build_dir/"1541"
+    drive_dir.mkdir(exist_ok=True)
+    gcr_tables(drive_dir/"gcr_tables.inc")
+    drive = assemble("drive", "src/drive/1541/main.s","1541",(ROOT/"src/drive/1541", drive_dir))
     if len(drive) != 16384:
         raise ValueError("invalid drive image")
     store("iffydos-1541.rom",drive,"drive-dos","1541","DosName1541")
@@ -105,6 +111,8 @@ def build(directory, output, build_dir):
                     artifacts=artifacts, keyboardProfiles=keyboards, defaultKeyboardLayoutId="standard",
                     driveModel=1541, trueDriveEmulation=True, trapDevice8=False,
                     activation="explicit-session-only")
+    if profile_drive:
+        manifest.update(releaseStatus="diagnostic",instrumentation="1541 VIA stage counters")
     notice=(ROOT/"NOTICE.txt").read_text(encoding="utf-8").encode("utf-8")
     members["NOTICE.txt"]=notice
     (output/"NOTICE.txt").write_bytes(notice)
@@ -124,7 +132,8 @@ def build(directory, output, build_dir):
     }
     members["manifest.json"]=(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n").encode()
     (output/"manifest.json").write_bytes(members["manifest.json"])
-    archive = output/f"iffydos-{VERSION}.zip"
+    suffix="-drive-profile" if profile_drive else ""
+    archive = output/f"iffydos-{VERSION}{suffix}.zip"
     with zipfile.ZipFile(archive,"w") as bundle:
         for name,data in sorted(members.items()):
             entry=zipfile.ZipInfo(name,(1980,1,1,0,0,0))
@@ -137,7 +146,10 @@ def build(directory, output, build_dir):
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cc65-bin")
-    parser.add_argument("--output",type=Path,default=ROOT/"dist")
-    parser.add_argument("--build-dir",type=Path,default=ROOT/"build")
+    parser.add_argument("--profile-drive",action="store_true",help="build diagnostic ROMs with 1541 stage counters")
+    parser.add_argument("--output",type=Path)
+    parser.add_argument("--build-dir",type=Path)
     options=parser.parse_args()
-    build(options.cc65_bin,options.output.resolve(),options.build_dir.resolve())
+    output=options.output or ROOT/(".work/drive-profile" if options.profile_drive else "dist")
+    build_dir=options.build_dir or ROOT/(".work/profile-build" if options.profile_drive else "build")
+    build(options.cc65_bin,output.resolve(),build_dir.resolve(),options.profile_drive)
