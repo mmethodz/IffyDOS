@@ -25,6 +25,13 @@ searches = $2e
 remain = $2f
 attempt = $30
 media_init:
+.ifdef STOCK_PATCH
+    ; Stock DOS may have left the head at any track. Keep the two stepper
+    ; outputs stable across M-E so the next header is on a whole track.
+    lda diskpb
+    and #3
+    pha
+.endif
     lda #$6f
     sta $1c02
     lda #0
@@ -33,7 +40,12 @@ media_init:
     sta head
     lda #$ee
     sta $1c0c
+.ifdef STOCK_PATCH
+    pla
+    ora #$40
+.else
     lda #$40
+.endif
     sta motor
     sta diskpb
     rts

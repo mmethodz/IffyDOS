@@ -131,7 +131,7 @@ pair_failed:
     sec
     rts
 unit_idle:
-.ifdef WEDGE
+.if .defined(WEDGE) .or .defined(STOCK_PATCH)
     ldx $98
 @stock:
     dex
@@ -412,7 +412,7 @@ load_dispatch:
 @ordinary:
     lda #0
 base_load:
-.ifdef WEDGE
+.if .defined(WEDGE) .or .defined(STOCK_PATCH)
     jmp (previous_load)
 .else
     jmp fileload
@@ -566,7 +566,7 @@ fast_load:
     adc #0
     jcs fast_fail
     sta span_end+1
-.ifdef WEDGE
+.if .defined(WEDGE) .or .defined(STOCK_PATCH)
     cmp #$c0
 .else
     cmp #$ce

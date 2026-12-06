@@ -42,6 +42,9 @@ cached = $3a
 grant_command = $9b
 word_count = $ae
 word_spill = $af
+.ifdef STOCK_PATCH
+stock_crc_limit = $9c
+.endif
 grant = $40
 free_blocks = $4c
 basic_next = $4e

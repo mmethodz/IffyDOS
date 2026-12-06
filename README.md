@@ -4,6 +4,10 @@ IffyDOS is an independently written C64 KERNAL and read-only 1541 drive ROM for 
 
 The current private development package is **0.2.0-dev.1**. It contains the firmware measured in the 0.2 benchmark. Physical Commodore 64 Ultimate (C64U) qualification is pending.
 
+For X64 IDE, the distribution plan keeps the stock ROMs in its VICE fork and adds an **IffyDOS patch kit**. Stock is the default. Checking **Use IffyDOS** will generate the patched KERNAL and 1541-II images in the user's cache and reuse the installed BASIC and character ROMs directly. The selection takes effect on a fresh boot. The patcher is ready for testing. The IDE checkbox is planned for after compatibility qualification. [Build the kit and integrate the checkbox](PATCHING.md)
+
+The stock-based patch loaded 177 blocks in **11.77 seconds** (median of 20 NTSC runs in X64 IDE's native VICE). Every run verified all 44,956 bytes with zero retries. A separate test saved a BASIC program with stock DOS, then booted IffyDOS and fast-loaded the saved program. [Stock-based measurements and ROM hashes](evidence/stock-patch.json)
+
 ## Clean-room disclaimer
 
 No JiffyDOS ROM was disassembled, inspected or copied, and no existing JiffyDOS disassembly was used. IffyDOS was written from scratch using publicly available documentation as its sole technical reference. IffyDOS 0.2 applies an insight from the original Web64/X64 hardware loader documentation. The C64 receives a sector into a buffer, checks its CRC, and then places the verified bytes at their destination. The firmware and serial protocol are original. [Packaged notice](NOTICE.txt) · [Design references](governance/references.md)

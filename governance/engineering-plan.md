@@ -1,5 +1,7 @@
 # IffyDOS engineering and governance plan
 
+The downstream distribution decision is to ship the original IffyDOS patch kit alongside X64 IDE's existing stock VICE installation. Enabling **Use IffyDOS** creates the combined images in the user's local cache. Disabling selects the original ROM paths. The owner intends to expose the selector after operational parity has been qualified. [Stock-ROM patch and selector contract](../PATCHING.md)
+
 Plan 0.2, 6 December 2026. The sections below describe the release target and its acceptance gates. For the features implemented in the current build, see the [usage guide](../USAGE.md) and [benchmark report](../evidence/benchmark.md).
 
 [Charter](#1-executive-summary--clean-room-charter) · [Architecture](#2-system--protocol-architecture) · [Target contracts](#3-target-environments--integration-contract) · [Delivery gates](#4-phased-delivery-slices--acceptance-criteria) · [Verification and audit](#5-risk-register-verification-matrix--clean-room-audit-checklist) · [Decisions](#6-assumptions--decisions-log)

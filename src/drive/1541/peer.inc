@@ -502,6 +502,36 @@ fetch_frame:
     ldy #0
     cpy framepos
     jeq @seal_crc
+.ifdef STOCK_PATCH
+    ; This bank also carries the host receiver. Reuse an eight-byte CRC loop
+    ; for each group and the common tail for the last zero to seven bytes.
+    sty wirebits
+    sta crc_hi
+    lda framepos
+    and #$f8
+    sta stock_crc_limit
+    lda crc_hi
+    cpy stock_crc_limit
+    beq @tail
+@eight:
+    .repeat 8,I
+        ldy wirebits
+        eor frame+10+I,y
+        tay
+        txa
+        eor crc_table_hi,y
+        ldx crc_table_lo,y
+    .endrepeat
+    sta crc_hi
+    lda wirebits
+    clc
+    adc #8
+    tay
+    sty wirebits
+    lda crc_hi
+    cpy stock_crc_limit
+    bne @eight
+.else
     ldy framepos
     cpy #126
     jcc @from_zero
@@ -529,6 +559,7 @@ fetch_frame:
     beq @tail
 @from_half:
     ldy #126
+.endif
 @tail:
     cpy framepos
     beq @seal_crc
