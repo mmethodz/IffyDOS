@@ -1,12 +1,27 @@
-IffyDOS clean-room disclaimer
+IffyDOS clean-room disclaimer and license notices
 
-No JiffyDOS ROM was disassembled, inspected, copied, or used to build IffyDOS.
-IffyDOS was written from scratch using publicly available documentation as its
-sole technical reference. Its firmware and serial protocol are original.
+Required Notice: Copyright 2026 IffyDOS contributors.
+Required Notice: No JiffyDOS ROM was disassembled, inspected, copied, or used to build IffyDOS.
+Required Notice: IffyDOS was written from scratch using publicly available documentation as its sole technical reference.
 
-The project uses original test programs and disk images to verify its behavior.
-Published JiffyDOS benchmark results are credited to their authors. No JiffyDOS
-ROM is included in this package. IffyDOS is an independent project.
+IffyDOS 0.2 applies an insight from the original Web64/X64 hardware loader
+documentation. The C64 receives a sector into a buffer, checks its CRC, and
+then places the verified bytes at their destination. The firmware and serial
+protocol are original. No JiffyDOS disassembly was used.
 
-Development build. The owner has not yet selected a public redistribution
-license. This notice records provenance and is not a license grant.
+On the same 177-block disk image in X64 IDE, the median paired LOAD improved
+from 88.94 seconds in IffyDOS 0.1 to 11.93 seconds in 0.2. The test used an
+emulated NTSC C64 and 1541-II with True Drive Emulation. All 20 foreground
+runs verified all 44,956 bytes. Foreground mode temporarily blanks the screen.
+The benchmark method and raw results are in evidence/benchmark.md in the
+source repository.
+
+The original IffyDOS software and accompanying project materials use the
+PolyForm Noncommercial License 1.0.0 (SPDX: PolyForm-Noncommercial-1.0.0).
+The full terms are in LICENSE and at
+https://polyformproject.org/licenses/noncommercial/1.0.0
+
+IffyDOS is an independent project. Product names identify their respective
+platforms and rights holders. No affiliation with or endorsement by Commodore
+or the JiffyDOS rights holders is implied. The package includes only original
+IffyDOS ROMs.

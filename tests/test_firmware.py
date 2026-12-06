@@ -1,5 +1,6 @@
 import binascii
 import hashlib
+import io
 import json
 from pathlib import Path
 import struct
@@ -12,6 +13,7 @@ sys.path.insert(0,str(ROOT/"tools"))
 from disk import address, fixture_payload
 from keymaps import KEYS, PROFILES, tables
 from font import charset
+from verify import verify
 
 # An optional local install leaves the system interpreter untouched.
 sys.path.insert(0,str(ROOT/".work/testdeps"))
@@ -72,12 +74,18 @@ class FirmwareTests(unittest.TestCase):
         self.assertEqual(len(manifest["keyboardProfiles"]),7)
         with zipfile.ZipFile(ROOT/"dist"/f"iffydos-{manifest['version']}.zip") as z:
             arts=manifest["artifacts"]
-            self.assertEqual(set(z.namelist()),{a["path"] for a in arts}|{"NOTICE.txt","USAGE.md","manifest.json"})
+            self.assertEqual(set(z.namelist()),{a["path"] for a in arts}|{"LICENSE","NOTICE.txt","USAGE.md","manifest.json"})
+            terms=z.read("LICENSE")
+            self.assertEqual(terms,(ROOT/"LICENSE").read_text(encoding="utf-8").encode("utf-8"))
+            self.assertEqual(manifest["licenseStatus"],"licensed")
+            self.assertEqual(manifest["license"],{"path":"LICENSE","spdxId":"PolyForm-Noncommercial-1.0.0",
+                                                  "sha256":hashlib.sha256(terms).hexdigest()})
             self.assertEqual(hashlib.sha256(z.read("USAGE.md")).hexdigest(),manifest["quickStart"]["sha256"])
             notice=z.read("NOTICE.txt")
             self.assertEqual(notice,(ROOT/"NOTICE.txt").read_text(encoding="utf-8").encode())
             self.assertIn(b"No JiffyDOS ROM was disassembled",notice)
             self.assertIn(b"sole technical reference",notice)
+            self.assertIn(b"Required Notice: No JiffyDOS ROM was disassembled",notice)
             self.assertEqual(hashlib.sha256(notice).hexdigest(),manifest["cleanRoomNotice"]["sha256"])
             for a in arts:
                 data=z.read(a["path"])
@@ -88,6 +96,28 @@ class FirmwareTests(unittest.TestCase):
                     self.assertTrue(all(v>=0xe000 for v in struct.unpack("<HHH",data[-6:])))
                 if a["role"]=="drive-dos":
                     self.assertEqual(len(data),16384)
+
+    def test_packaged_license_cannot_be_removed_or_replaced(self):
+        manifest=json.loads((ROOT/"dist/manifest.json").read_text(encoding="utf-8"))
+        with zipfile.ZipFile(ROOT/"dist"/f"iffydos-{manifest['version']}.zip") as bundle:
+            original={name:bundle.read(name) for name in bundle.namelist()}
+        for replacement in (None,b"Different terms\n"):
+            with self.subTest(replacement=replacement):
+                members=original.copy()
+                metadata=json.loads(members["manifest.json"])
+                if replacement is None:
+                    del members["LICENSE"],metadata["license"]
+                    metadata["licenseStatus"]="owner decision pending"
+                else:
+                    members["LICENSE"]=replacement
+                    metadata["license"]["sha256"]=hashlib.sha256(replacement).hexdigest()
+                members["manifest.json"]=json.dumps(metadata).encode()
+                altered=io.BytesIO()
+                with zipfile.ZipFile(altered,"w") as bundle:
+                    for name,data in members.items():
+                        bundle.writestr(name,data)
+                with self.assertRaisesRegex(ValueError,"license"):
+                    verify(altered)
 
     def test_all_physical_maps_and_character_roms(self):
         cases={"standard":[("3",("LSHIFT",),35),("POUND",(),92)],

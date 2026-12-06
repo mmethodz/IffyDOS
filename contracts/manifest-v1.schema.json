@@ -8,9 +8,14 @@
     "project": {"const": "IffyDOS"},
     "version": {"type": "string"},
     "sourceDigest": {"$ref": "#/$defs/digest"},
-    "releaseStatus": {"const": "development"},
+    "releaseStatus": {"enum": ["development", "diagnostic"]},
     "hardwareQualified": {"const": false},
-    "licenseStatus": {"type": "string"},
+    "licenseStatus": {"enum": ["licensed", "owner decision pending"]},
+    "license": {
+      "$ref": "#/$defs/document",
+      "required": ["spdxId"],
+      "properties": {"spdxId": {"const": "PolyForm-Noncommercial-1.0.0"}, "path": {"const": "LICENSE"}}
+    },
     "cleanRoomNotice": {"$ref": "#/$defs/document"},
     "quickStart": {"$ref": "#/$defs/document"},
     "defaultKeyboardLayoutId": {"const": "standard"},
@@ -46,6 +51,12 @@
         "driveRom": {"const": "iffydos-1541"}, "hardwareQualified": {"const": false},
         "viceResources": {"const": {"Drive8Type": 1541, "Drive8TrueEmulation": 1, "TrapDevice8": 0}}}
     }
+  },
+  "if": {"properties": {"licenseStatus": {"const": "licensed"}}},
+  "then": {"required": ["license"]},
+  "else": {
+    "properties": {"version": {"enum": ["0.1.0-dev", "0.2.0-dev"]}},
+    "not": {"required": ["license"]}
   },
   "$defs": {
     "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},

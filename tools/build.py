@@ -14,7 +14,7 @@ from gcr import tables as gcr_tables
 from keymaps import PROFILES, write_include
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.2.0-dev"
+VERSION = "0.2.0-dev.1"
 
 
 def digest(data):
@@ -107,20 +107,18 @@ def build(directory, output, build_dir, profile_drive=False):
                  text=True,check=True).stderr.strip() for tool in (ca,ld)}
     manifest = dict(schemaVersion=1, project="IffyDOS", version=VERSION,
                     sourceDigest=source_id, tools=versions, releaseStatus="development",
-                    licenseStatus="owner decision pending", hardwareQualified=False,
+                    licenseStatus="licensed", hardwareQualified=False,
                     artifacts=artifacts, keyboardProfiles=keyboards, defaultKeyboardLayoutId="standard",
                     driveModel=1541, trueDriveEmulation=True, trapDevice8=False,
                     activation="explicit-session-only")
     if profile_drive:
         manifest.update(releaseStatus="diagnostic",instrumentation="1541 VIA stage counters")
-    notice=(ROOT/"NOTICE.txt").read_text(encoding="utf-8").encode("utf-8")
-    members["NOTICE.txt"]=notice
-    (output/"NOTICE.txt").write_bytes(notice)
-    manifest["cleanRoomNotice"]={"path":"NOTICE.txt","sha256":digest(notice)}
-    guide=(ROOT/"USAGE.md").read_text(encoding="utf-8").encode("utf-8")
-    members["USAGE.md"]=guide
-    (output/"USAGE.md").write_bytes(guide)
-    manifest["quickStart"]={"path":"USAGE.md","sha256":digest(guide)}
+    for key, name in (("license","LICENSE"),("cleanRoomNotice","NOTICE.txt"),("quickStart","USAGE.md")):
+        data=(ROOT/name).read_text(encoding="utf-8").encode("utf-8")
+        members[name]=data
+        (output/name).write_bytes(data)
+        manifest[key]={"path":name,"sha256":digest(data)}
+    manifest["license"]["spdxId"]="PolyForm-Noncommercial-1.0.0"
     manifest["preset"]={
         "optIn":True, "machine":"C64", "unit":8,
         "driveRom":"iffydos-1541", "kernalFrom":"keyboardProfiles[].kernal",

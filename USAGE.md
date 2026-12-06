@@ -2,7 +2,7 @@
 
 IffyDOS is a development build for an emulated C64 and 1541. Its C64 ROM boots into the IffyDOS command prompt. To use Commodore BASIC V2, keep your existing C64 KERNAL and use the RAM utility on the supplied disk.
 
-No JiffyDOS ROM was disassembled, inspected, copied, or used to build IffyDOS. IffyDOS was written from scratch using publicly available documentation as its sole technical reference. The full notice is also in the ZIP and can be read at the IffyDOS prompt with `ABOUT`.
+No JiffyDOS ROM was disassembled, inspected, copied, or used to build IffyDOS. IffyDOS was written from scratch using publicly available documentation as its sole technical reference. Version 0.2 draws on the staging and validation described in the original Web64/X64 hardware loader documentation. On the same 177-block image in X64 IDE's NTSC 1541-II, the median paired LOAD fell from 88.94 seconds in 0.1 to 11.93 seconds in 0.2. Type `ABOUT` for the on-machine provenance summary. The full disclaimer and the PolyForm Noncommercial 1.0.0 license accompany the ROMs. [Packaged notice](NOTICE.txt) · [License](LICENSE)
 
 ## Start the paired ROMs
 
@@ -12,7 +12,7 @@ Extract the ZIP. Give a fresh C64 emulator session the following settings. In X6
 | --- | --- |
 | C64 KERNAL | `iffydos-kernal-standard.rom` or the KERNAL for your keyboard |
 | C64 character ROM | The matching `iffydos-chargen-*.rom` for national characters. The standard KERNAL can also use your existing C64 character ROM. |
-| Unit 8 | 1541, True Drive Emulation enabled, device 8 KERNAL traps disabled |
+| Unit 8 | 1541 or 1541-II, True Drive Emulation enabled, device 8 KERNAL traps disabled |
 | Drive DOS ROM | `iffydos-1541.rom` in the slot for the selected model |
 | Disk in unit 8 | `iffydos-test.d64` |
 
@@ -21,6 +21,8 @@ For standalone VICE, this example boots the Finnish/Swedish pair from the extrac
 ```text
 x64sc -default -kernal iffydos-kernal-fi-sv.rom -chargen iffydos-chargen-fi-sv.rom -drive8type 1541 -drive8truedrive +trapdevice8 -dos1541 iffydos-1541.rom -8 iffydos-test.d64
 ```
+
+For a 1541-II, use `-drive8type 1542` and `-dos1541II iffydos-1541.rom` in that command. If `!PAIR 8` prints `STANDARD IEC`, check the drive model, its matching ROM slot, and the true-drive and trap settings. A stock drive ROM uses ordinary IEC.
 
 At the prompt, type the following lines. The directory comes from the mounted disk. The last line executes the six-byte example and turns the border yellow.
 
@@ -67,7 +69,7 @@ These are IffyDOS layouts. Exact historical national ROM byte values and individ
 
 The replacement drive reads 35-track D64 media through its 1541 controller, serves PRGs and directories, and reports write protection. Standard SAVE and VERIFY were tested against a stock emulated 1541 on a disposable disk. SAVE in the command prompt saves the last program loaded at the BASIC start address. The drive provides one ordinary file stream at a time plus its control and status channels.
 
-The full BASIC V2 replacement-KERNAL compatibility suite, SEQ/REL writing, cassette services, arbitrary third-party loaders, and 1571/1581 drive ROMs remain future work. VICE's emulated 1541 and 1541-II were exercised. Real C64 Ultimate ROM slots, PAL/NTSC timing on physical hardware and multi-device cable timing await hardware qualification. The bundle contains no flash installer. The owner's license choice and independent provenance review precede public distribution.
+The full BASIC V2 replacement-KERNAL compatibility suite, SEQ/REL writing, cassette services, arbitrary third-party loaders, and 1571/1581 drive ROMs remain future work. VICE's emulated 1541 and 1541-II were exercised. Real C64 Ultimate ROM slots, PAL/NTSC timing on physical hardware and multi-device cable timing await hardware qualification.
 
 ## Physical Commodore 64 Ultimate
 

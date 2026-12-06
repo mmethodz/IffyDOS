@@ -62,7 +62,7 @@ Run these commands from the repository root with ca65 and ld65 available. The no
 
 ```text
 python tools/build.py
-python tools/verify.py dist/iffydos-0.2.0-dev.zip
+python tools/verify.py dist/iffydos-0.2.0-dev.1.zip
 python tests/compare.py "NORMAL_X64SC" "VICE_DATA" --repeats 3 --paired-repeats 20 --max-seconds 13.2 --output benchmark-local.json
 python tests/profile_load.py "PROFILING_X64SC" "VICE_DATA" --output profile-local.json
 python tools/build.py --profile-drive
