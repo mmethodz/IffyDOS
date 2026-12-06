@@ -69,7 +69,7 @@ class PatchTests(unittest.TestCase):
             self.assertEqual(Path(active[key]), self.paths[key])
         for key, path in self.paths.items():
             self.assertEqual(path.read_bytes(), self.originals[key])
-        self.assertIn("-keybuf", choice["viceArguments"])
+        self.assertNotIn("-keybuf", choice["viceArguments"])
 
     def test_unchecked_needs_no_cache_or_kit_and_selects_originals_after_enable(self):
         stock = roms.select_roms("standard", self.data)

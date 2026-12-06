@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-06",
+  "patchKitVersion": "0.2.0-dev.2",
+  "patchKitSha256": "4ac65cb0ff9a40178f8014c9be4c0d87a360c6e56ab6e0e667a04048365a8bd7",
+  "payloadSha256": {
+    "1541ii-expansion.bin": "2567c35f97fb2576c93dacdb48d670aecded0d00ab81329ed1f07121a14f7fd1",
+    "kernal-spans.bin": "5eabc043e6f04cecee9070d1ebdbeb6b3e5178664eb4a875aabb7389e910994a"
+  },
+  "generatedRomSha256": {
+    "iffydos-kernal.bin": "99a7f16b948163e50a86ddf7516df78a26d4372268793716c4ca01a3b982c7ce",
+    "iffydos-1541ii.bin": "e142652207acf3e300c6c3c3862f3d157232d4c1a1093fc63cb338cff65d8a14"
+  },
+  "runtime": {
+    "emulator": "X64 IDE native VICE x64sc",
+    "binarySha256": "c312485f1a86c62e3dc946b8cdbf7fa6dc3960c5029a5d466105b89a20df9efa",
+    "drive": "1541-II, unit 8, True Drive Emulation, KERNAL traps disabled"
+  },
+  "prompt": {
+    "videoStandards": [
+      "PAL",
+      "NTSC"
+    ],
+    "F1": "Directory preserves BASIC program and variables",
+    "F3": "Prompts, loads, returns to READY; an empty filename cancels",
+    "F5": "Prompts, runs only after a successful LOAD",
+    "F7": "Prompts, loads the PRG at its header address and preserves BASIC pointers and variables",
+    "directorySelection": "Confirmed from within a filename and replaced from column zero",
+    "firstKeyAfterRun": "F7 displayed its machine-code filename prompt immediately after a program returned to READY",
+    "functionKeysInRunningBasicGet": {
+      "F1": 133,
+      "F3": 134,
+      "F5": 135,
+      "F7": 136
+    }
+  },
+  "reset": {
+    "videoStandards": [
+      "PAL",
+      "NTSC"
+    ],
+    "startupKeystrokes": 0,
+    "modes": [
+      "VICE CPU reset",
+      "VICE power cycle",
+      "C64 KERNAL reset while drive 8 stays powered"
+    ],
+    "checksAfterEach": [
+      "Restored overwritten resident from drive ROM",
+      "Full welcome and 38911 BASIC bytes free",
+      "F1 listed the mounted disk",
+      "F5 fast-loaded and ran the test program"
+    ]
+  },
+  "display": {
+    "videoStandards": [
+      "PAL",
+      "NTSC"
+    ],
+    "successFrames": 177,
+    "vicD011LowSevenBitsAtReady": 27,
+    "colorsBeforeLoad": 3,
+    "colorsDuringLoad": 1,
+    "colorsAfterLoad": 3,
+    "transferError": "Protected resident address rejected; READY and the original palette returned",
+    "runStop": "Interrupted after two frames on both standards; READY and the original palette returned",
+    "callerBlank": "With DEN clear on entry, the transfer preserved control value $0B and the blank frame"
+  },
+  "ghostbusters": {
+    "medium": "Local test copy of Ghostbusters.d64",
+    "videoStandard": "PAL",
+    "operation": "LOAD\"*\",8,1",
+    "prgStart": "$0801",
+    "verifiedFrames": 128,
+    "bytesComparedWithPrg": 32456,
+    "beforeFix": "READY in screen RAM, $D011 low seven bits $0B and a single black frame color",
+    "afterFix": "READY visible, $D011 low seven bits $1B and three rendered frame colors",
+    "afterRunningGame": "On PAL, CPU reset, power cycle and C64-only reset returned the paired prompt and F1 listed GHOSTBUSTERS",
+    "desktop": "GTK3 VICE 3.10, PAL C64C with 1541-II and the final ROM pair; observed the full boot banner and READY"
+  },
+  "benchmark": {
+    "fixture": "iffydos-benchmark.d64",
+    "fixtureSha256": "af44b08ed78412586ca513b8208d015d50c55e443179f77ad2d380388dccd9a1",
+    "prg": "BENCH177",
+    "payloadBytesVerifiedPerRun": 44956,
+    "verifiedFramesPerRun": 177,
+    "timedOperation": "Guest CIA2 counters bracket KERNAL LOAD. Full payload verification follows timing.",
+    "timings": {
+      "NTSC": {
+        "sessions": 20,
+        "cpuClockHz": 1022730,
+        "guestCyclesPerLoad": [
+          12822433,
+          12822622,
+          12822249,
+          12820700,
+          12822398,
+          12822703,
+          12820576,
+          12820505,
+          12820743,
+          12822433,
+          12822480,
+          12820576,
+          12822394,
+          12821903,
+          12821706,
+          13033902,
+          12822042,
+          13240270,
+          12821639,
+          12820262
+        ],
+        "medianSeconds": 12.537176,
+        "frameRetries": 0
+      },
+      "PAL": {
+        "sessions": 3,
+        "cpuClockHz": 985248,
+        "guestCyclesPerLoad": [
+          12745326,
+          12748348,
+          12742922
+        ],
+        "medianSeconds": 12.93616,
+        "frameRetries": 0
+      }
+    },
+    "publishedReference": {
+      "platform": "Physical NTSC C64 and 1541-II with JiffyDOS",
+      "source": "https://www.obliterator918.com/dtb/",
+      "seconds": 12.0,
+      "targetMaximumSeconds": 13.2,
+      "medianDifferencePercent": 4.476
+    }
+  },
+  "checks": [
+    "14 firmware and patcher unit tests passed",
+    "Stock profile, stock-drive fallback and pairing without a disk passed",
+    "Stock SAVE, reload, run, VERIFY and reactivation passed",
+    "Independent patch-kit builds matched byte for byte"
+  ],
+  "reproduction": "PATCHING.md#qualification"
+}

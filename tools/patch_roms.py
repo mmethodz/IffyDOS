@@ -7,7 +7,7 @@ import sys
 import tempfile
 from zipfile import BadZipFile, ZipFile
 
-KIT_VERSION = "0.2.0-dev"
+KIT_VERSION = "0.2.0-dev.2"
 ROM_PATHS = {
     "KernalName": "C64/kernal-901227-03.bin", "BasicName": "C64/basic-901226-01.bin",
     "ChargenName": "C64/chargen-901225-01.bin", "DosName1541ii": "DRIVES/dos1541ii-251968-03.bin",
@@ -16,14 +16,13 @@ BASES = {
     "KernalName": "83c60d47047d7beab8e5b7bf6f67f80daa088b7a6a27de0d7e016f6484042721",
     "DosName1541ii": "326c289c38753323d7e8167897447cf61ef35189d82eb8d75210ece949adda7c",
 }
-# Revision-3 welcome title, documented spare area, and VIC-II border default.
-SPANS = ((0x473, 54), (0x4b7, 28), (0xcd9, 1))
+# Revision-3 cold-start tail, welcome title, spare area and VIC-II border default.
+SPANS = ((0x39f, 3), (0x473, 57), (0x4b7, 28), (0xcd9, 1))
 SIZES = {"KernalName": 8192, "BasicName": 8192, "ChargenName": 4096, "DosName1541ii": 16384}
 ROM_FLAGS = {"KernalName": "-kernal", "BasicName": "-basic", "ChargenName": "-chargen",
              "DosName1541ii": "-dos1541II"}
 DRIVE_SETTINGS = {"Drive8Type": 1542, "Drive8TrueEmulation": 1, "TrapDevice8": 0,
                   "Drive8RAM8000": 0, "Drive8RAMA000": 0}
-ACTIVATE = ["-keybuf", r"sys58551\n"]
 KIT_MEMBERS = {"__main__.py", "patch.json", "kernal-spans.bin", "1541ii-expansion.bin",
                "README.md", "LICENSE", "NOTICE.txt"}
 
@@ -43,7 +42,7 @@ def recipe():
             "DosName1541ii": {"operation": "prepend", "payload": "1541ii-expansion.bin"},
             "BasicName": {"operation": "reuse"}, "ChargenName": {"operation": "reuse"},
         },
-        "resources": DRIVE_SETTINGS, "startupArguments": ACTIVATE,
+        "resources": DRIVE_SETTINGS, "startupArguments": [],
     }
 
 
@@ -51,7 +50,7 @@ def selection(mode, resources):
     args = [value for key, flag in ROM_FLAGS.items() for value in (flag, resources[key])]
     if mode == "enable":
         args += ["-drive8type", "1542", "-drive8truedrive", "+trapdevice8",
-                 "+drive8ram8000", "+drive8rama000", *ACTIVATE]
+                 "+drive8ram8000", "+drive8rama000"]
     return {"mode": mode, "resources": resources, "viceArguments": args}
 
 

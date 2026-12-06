@@ -2,13 +2,13 @@
 
 IffyDOS is an independently written C64 KERNAL and read-only 1541 drive ROM for faster PRG loads over the standard Commodore serial cable. Install the two ROMs in an X64 IDE or VICE session and type `!PAIR 8` to enable fast reads. A companion RAM utility adds DOS commands and a fast LOAD hook to a machine running stock BASIC V2.
 
-The current private standalone package is **0.2.0-dev.2**. The stock-based X64 IDE patch kit is **0.2.0-dev**. Physical Commodore 64 Ultimate (C64U) qualification is pending.
+The current private standalone package and stock-based X64 IDE patch kit are **0.2.0-dev.2**. With the paired patch ROMs, the `IFFYDOS PEER` banner and disk commands return automatically after a reset or power cycle. Physical Commodore 64 Ultimate (C64U) qualification is pending.
 
 For X64 IDE, the distribution plan keeps the stock ROMs in its VICE fork and adds an **IffyDOS patch kit**. Stock is the default. Checking **Use IffyDOS** will generate the patched KERNAL and 1541-II images in the user's cache and reuse the installed BASIC and character ROMs directly. The selection takes effect on a fresh boot. The patcher is ready for testing. The IDE checkbox is planned for after compatibility qualification. [Build the kit and integrate the checkbox](PATCHING.md)
 
-At the stock BASIC `READY.` prompt, press **F1** for the directory, **F3** to enter a BASIC filename, **F5** to load and run it, or **F7** to load machine code. Normal `LOAD"GAME",8,1` uses the public KERNAL LOAD vector. The paired welcome identifies Commodore BASIC V2, shows the available BASIC memory and uses a black border. [Prompt commands](PATCHING.md#at-the-c64)
+At BASIC `READY.`, **F1** lists the directory. **F3** asks which BASIC program to load, **F5** asks which program to load and run, and **F7** asks which machine-code file to load at its saved address. Type a name and press RETURN, or press the function key on a PRG directory row and confirm the displayed filename. Normal `LOAD"GAME",8,1` also uses the fast loader. The blue BASIC screen returns when the foreground transfer finishes. Running programs receive the original C64 function-key codes. [Prompt commands](PATCHING.md#at-the-c64)
 
-With the BASIC shortcuts enabled, the 0.2 patch kit loaded 177 blocks in **12.94 seconds** (median of 20 NTSC runs in X64 IDE's native VICE). Every run verified all 44,956 bytes with zero retries. The published JiffyDOS result on a physical NTSC C64 and 1541-II is **12.0 seconds**, a **7.8%** difference. The earlier 0.1 patch kit measured 11.77 seconds. [Current prompt and timing checks](evidence/basic-prompt.json) · [Earlier stock-based measurements](evidence/stock-patch.json) · [Published hardware benchmark](https://www.obliterator918.com/dtb/)
+With the BASIC shortcuts enabled, the current patch kit loaded 177 blocks in **12.54 seconds** (median of 20 NTSC runs in X64 IDE's native VICE). Every run verified all 44,956 bytes with zero retries. The published JiffyDOS result on a physical NTSC C64 and 1541-II is **12.0 seconds**, a **4.5%** difference. [Prompt, reset, video and timing checks](evidence/prompt-load-fix.json) · [Previous prompt kit](evidence/basic-prompt.json) · [Published hardware benchmark](https://www.obliterator918.com/dtb/)
 
 ## Clean-room disclaimer
 

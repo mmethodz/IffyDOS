@@ -44,6 +44,8 @@ word_count = $ae
 word_spill = $af
 .ifdef STOCK_PATCH
 stock_crc_limit = $9c
+boot_pointer = $b1
+boot_length = $b3
 .endif
 grant = $40
 free_blocks = $4c
@@ -145,7 +147,11 @@ attention_command:
 :   lda action
     cmp #$e0
     bne attention_command
+.ifdef STOCK_PATCH
+    jsr closing_channel
+.else
     lda cur_sa
+.endif
     cmp #14
     bne attention_close_file
     lda #0
@@ -260,6 +266,10 @@ drive_talk_loop:
     beq drive_talk_loop
     jmp talk_finished
 drive_talk_status:
+.ifdef STOCK_PATCH
+    lda boot_length
+    jne talk_boot_rom
+.endif
     jsr status_text
 drive_talk_message:
     ldx replypos
@@ -450,5 +460,8 @@ delay_80_d:
 .include "track.inc"
 .include "peer.inc"
 .include "decode.inc"
+.ifdef STOCK_PATCH
+.include "bootread.inc"
+.endif
 .segment "VECTORS"
     .word reset,reset,reset

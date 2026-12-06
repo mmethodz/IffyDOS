@@ -8,6 +8,7 @@ group_xor = peerstate+248
 group_limit = peerstate+249
 group_cursor = peerstate+250
 group_tv = peerstate+251
+pal_extra_cycles = %01010010  ; one extra delay cycle after bytes 1, 4 and 6
 group_video_standard:
     lda #0
     sta display_saved
@@ -40,6 +41,20 @@ group_video_standard:
     bmi @tail
     dec group_tv
 @pal:
+.ifdef STOCK_PATCH
+    ; The resident runs from RAM. Select the delays once per LOAD so PAL and
+    ; NTSC share one receiver and always sample at the original cycle offsets.
+    ldx #8
+@delay:
+    ldy word_gap_offsets,x
+    lda #$ea                 ; two NOPs: four cycles on NTSC
+    bit group_tv
+    bmi :+
+    lda pal_gap_opcodes,x    ; LDA #$ea: two cycles, BIT $ea: three
+:   sta word_first_gap,y
+    dex
+    bpl @delay
+.endif
     rts
 group_receive:
     ; The drive holds READY across a video DMA row with a bounded timeout.
@@ -69,9 +84,13 @@ group_receive:
     ; pre-DMA portion of this line. On a bad line the VIC stalls the C64
     ; before the request can be issued. Keep the original line observation.
 @go:
+.ifdef STOCK_PATCH
+    jmp receive_word_ram
+.else
     bit group_tv
     bmi receive_ntsc
     jmp receive_pal
+.endif
 
 .macro receive_word ntsc
     .local wait_sync, start
@@ -91,9 +110,17 @@ wait_sync:
 start:
     lda wire_latch
     sta $dd00
+.ifdef STOCK_PATCH
+    nop
+    nop
+word_first_gap:
+    nop
+    nop
+.else
     .repeat 3 + ntsc
         nop
     .endrepeat
+.endif
     .repeat 8,B
         lda $dd00
         .repeat 3
@@ -103,10 +130,14 @@ start:
             eor $dd00
         .endrepeat
         sta hdr+B,y
-        .if ntsc
+        .if .defined(STOCK_PATCH)
+.ident(.sprintf("word_gap_%u", B)):
             nop
             nop
-        .elseif B = 1 .or B = 4 .or B = 6
+        .elseif ntsc
+            nop
+            nop
+        .elseif pal_extra_cycles & (1 << B)
             bit $ea             ; spread three extra PAL cycles over the word
         .else
             nop
@@ -115,6 +146,24 @@ start:
     clc
     rts
 .endmacro
+.ifdef STOCK_PATCH
+receive_word_ram: receive_word 0
+word_gap_offsets:
+    .byte 0
+    .repeat 8,B
+        .byte .ident(.sprintf("word_gap_%u", B)) - word_first_gap
+    .endrepeat
+pal_gap_opcodes:
+    .byte $a9                ; initial LDA immediate
+    .repeat 8,B
+        .if pal_extra_cycles & (1 << B)
+            .byte $24        ; BIT zero page
+        .else
+            .byte $a9        ; LDA immediate
+        .endif
+    .endrepeat
+.else
 receive_ntsc: receive_word 1
 receive_pal: receive_word 0
+.endif
 group_receive_end:

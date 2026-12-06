@@ -94,6 +94,8 @@ accept_name:
     rts
 @cmd:
 .ifdef STOCK_PATCH
+    jsr boot_command
+    bcc @ret
     lda rxlen
     cmp #5
     bne @help

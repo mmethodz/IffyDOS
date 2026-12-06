@@ -11,7 +11,7 @@ import threading
 
 from native import ROOT, Resident
 from patch_roms import select_roms
-from prompt_cases import check_prompt, prompt_disk
+from prompt_cases import check_display, check_prompt, check_reset, display_disk, prompt_disk
 
 
 @contextmanager
@@ -36,7 +36,7 @@ def session(vice, data, work, choice, ntsc, disk=None, stock_drive=False, second
                 c64.until(lambda: "READY." in c64.screen())
                 assert "COMMODORE 64 BASIC V2" in c64.screen() and "IFFYDOS" not in c64.screen()
             elif stock_drive:
-                c64.until(lambda: "SYS58551" in c64.screen() and c64.screen().rstrip(" @").endswith("READY."), 50)
+                c64.until(lambda: "BASIC BYTES FREE" in c64.screen() and c64.screen().rstrip(" @").endswith("READY."), 50)
             else:
                 c64.until(lambda: "IFFYDOS PEER" in c64.screen() and c64.screen().rstrip(" @").endswith("READY."), 50)
                 assert "**** COMMODORE 64 BASIC V2 ****" in c64.screen()
@@ -50,7 +50,8 @@ def session(vice, data, work, choice, ntsc, disk=None, stock_drive=False, second
             proc.wait(timeout=5)
 
 
-def exercise(vice, data, kit, ntsc=False, stock_drive=False, standard=False, reactivate=False, no_disk=False, prompt=False):
+def exercise(vice, data, kit, ntsc=False, stock_drive=False, standard=False, reactivate=False,
+             no_disk=False, prompt=False, display=False, reset=False):
     with tempfile.TemporaryDirectory(prefix="iffydos-patch-test-") as tmp:
         work = Path(tmp)
         cache = work/"user-cache"
@@ -60,6 +61,10 @@ def exercise(vice, data, kit, ntsc=False, stock_drive=False, standard=False, rea
             disk.write_bytes(prompt_disk())
             second_disk = work/"second.d64"
             second_disk.write_bytes(prompt_disk(b"SECOND DRIVE"))
+        elif display:
+            disk.write_bytes(display_disk())
+        elif reset:
+            disk.write_bytes(prompt_disk())
         else:
             shutil.copyfile(ROOT/"dist/iffydos-benchmark.d64", disk)
         stock = select_roms("standard", data)
@@ -69,6 +74,13 @@ def exercise(vice, data, kit, ntsc=False, stock_drive=False, standard=False, rea
                 assert c64.ram(0xc00, 1) == b"\x4c" and not cache.exists()
             return {"standardProfile": "passed"}
         active = select_roms("enable", data, cache, kit)
+        if display:
+            active["viceArguments"].extend(["+VICIIdsize", "-VICIIfilter", "0"])
+            with session(vice, data, work, active, ntsc, disk) as c64:
+                result = check_display(c64)
+            with session(vice, data, work, active, ntsc, disk) as c64:
+                result.update(check_display(c64, interrupt=True))
+            return result
         if stock_drive:
             args = active["viceArguments"]
             args[args.index("-dos1541II")+1] = stock["resources"]["DosName1541ii"]
@@ -84,6 +96,8 @@ def exercise(vice, data, kit, ntsc=False, stock_drive=False, standard=False, rea
                 return {"pairedWithoutDisk": "passed"}
             if prompt:
                 return check_prompt(c64)
+            if reset:
+                return check_reset(c64)
             c64.run('LOAD"BENCH",8,1')
             c64.run("SYS3075", 75)
             record = c64.ram(0xf00, 9)
@@ -123,4 +137,6 @@ if __name__ == "__main__":
     mode.add_argument("--standard", action="store_true")
     mode.add_argument("--no-disk", action="store_true")
     mode.add_argument("--prompt", action="store_true", help="test BASIC shortcuts, function keys and boot colors")
+    mode.add_argument("--display", action="store_true", help="test actual video on LOAD, error and RUN/STOP")
+    mode.add_argument("--reset", action="store_true", help="exercise commands after CPU, power and C64-only resets")
     print(json.dumps(exercise(**vars(parser.parse_args()))))

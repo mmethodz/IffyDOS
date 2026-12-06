@@ -1,4 +1,4 @@
-; Stage one runs in the 192-byte cassette buffer only on explicit activation.
+; Stage one runs in the 192-byte cassette buffer after drive identification.
 ; Stock DOS supplies the C64 receiver through its ordinary M-R command.
 .setcpu "6502"
 .segment "CODE"

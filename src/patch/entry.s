@@ -1,9 +1,15 @@
 ; Cold startup keeps the stock BASIC free-memory text. This short entry
 ; fetches only the original expansion bootstrap through the stock command channel.
 .setcpu "6502"
+.segment "COLD"
+    jmp cold_ready           ; BASIC already initialized its vectors, memory and X=$FB
 .segment "TITLE"
 .org $e473
-    .byte "IFFYDOS",13,0
+    .byte "C64",13,0
+cold_ready:
+    txs                      ; stock cold-start stack, after BASIC's NEW
+    jsr activate
+    jmp $e386                ; stock READY path on success or an unpaired drive
 command: .byte "M-R",$00,$bf,$c0
 channel:
     ldx #15

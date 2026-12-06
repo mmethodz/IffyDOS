@@ -418,7 +418,7 @@ base_load:
     jmp fileload
 .endif
 fast_load:
-.if !.defined(WEDGE) .and !.defined(STOCK_PATCH)
+.if !(.defined(WEDGE) .or .defined(STOCK_PATCH))
     jsr group_video_standard
 .endif
     lda $c1
