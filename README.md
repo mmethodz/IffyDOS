@@ -1,14 +1,20 @@
-# IffyDOS engineering and governance plan
+# IffyDOS
 
-**Plan 0.2 · 6 December 2026 · Design stage**
+**Clean-room disclaimer.** No JiffyDOS ROM was disassembled, inspected, copied, or used to build IffyDOS. IffyDOS was written from scratch using publicly available documentation as its sole technical reference. Its firmware and serial protocol are original. The same disclaimer ships with every ROM bundle. [Packaged notice](NOTICE.txt)
 
-IffyDOS is a free alternative for C64 users who want faster disk access and a DOS wedge. The first release target is a real BASIC `LOAD` from a disk image in the X64 IDE resident emulator, accelerated by an original C64 KERNAL and a matching original 1541 drive ROM. The same images are candidates for an owner-selected Commodore 64 Ultimate (C64U) installation. Hardware support requires its own qualification. There are no ROM builds or performance results in this planning release.
+The 0.1.0 development build includes an 8 KiB C64 KERNAL, a 16 KiB read-only 1541 DOS ROM, seven regional keyboard and character-ROM pairs, and a RAM utility for stock BASIC V2. The paired ROMs load real PRGs through the emulated IEC bus in X64 IDE’s native VICE runtime. Finnish and Swedish share the Scandic profile. Danish and Norwegian have individual layouts. The remaining profiles cover US/UK English, German, Polish and French. Physical C64 Ultimate qualification and the public redistribution license are pending.
+
+Run `python tools/build.py` with ca65 and ld65 on PATH. The output bundle is `dist/iffydos-0.1.0-dev.zip`. [Trying the build](USAGE.md) · [Measured performance](evidence/benchmark.md) · [Public references and implementation scope](governance/references.md)
+
+## Engineering and governance plan
+
+Plan 0.2, 6 December 2026. The sections below describe the release target and its acceptance gates. The usage guide and benchmark report describe the current build.
 
 [Charter](#1-executive-summary--clean-room-charter) · [Architecture](#2-system--protocol-architecture) · [Target contracts](#3-target-environments--integration-contract) · [Delivery gates](#4-phased-delivery-slices--acceptance-criteria) · [Verification and audit](#5-risk-register-verification-matrix--clean-room-audit-checklist) · [Decisions](#6-assumptions--decisions-log)
 
 ## 1. Executive Summary & Clean-Room Charter
 
-**What ships.** A complete 8 KiB replacement KERNAL, complete model-specific drive ROMs, an original wire protocol and DOS wedge, and a versioned release manifest. Standard IEC remains a first-class transport on both ends. Choosing only the KERNAL gives users the wedge and standard disk I/O. Fast reads require a peer that identifies itself and accepts that particular transfer. Users can run the ROM pair with standalone VICE independently of either IDE or hardware deployment.
+**Release target.** A complete 8 KiB replacement KERNAL, complete model-specific drive ROMs, an original wire protocol and DOS wedge, and a versioned release manifest. Standard IEC remains a first-class transport on both ends. Choosing only the KERNAL gives users the wedge and standard disk I/O. Fast reads require a peer that identifies itself and accepts that particular transfer. Users can run the ROM pair with standalone VICE independently of either IDE or hardware deployment.
 
 **Keyboard choice.** Plan for Scandic (Finnish/Swedish, Danish and Norwegian), German, Polish, French (France), US English and UK English. The first national keyboard reference is the Finnish C64C with Å, Ä and Ö. Each layout covers typing on the physical machine as well as typing from a PC in X64 IDE. [Regional C64 keyboards](#regional-c64-keyboards)
 

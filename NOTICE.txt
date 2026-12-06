@@ -1,0 +1,12 @@
+IffyDOS clean-room disclaimer
+
+No JiffyDOS ROM was disassembled, inspected, copied, or used to build IffyDOS.
+IffyDOS was written from scratch using publicly available documentation as its
+sole technical reference. Its firmware and serial protocol are original.
+
+The project uses original test programs and disk images to verify its behavior.
+Published JiffyDOS benchmark results are credited to their authors. No JiffyDOS
+ROM is included in this package. IffyDOS is an independent project.
+
+Development build. The owner has not yet selected a public redistribution
+license. This notice records provenance and is not a license grant.

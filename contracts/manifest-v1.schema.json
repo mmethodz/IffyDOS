@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IffyDOS development preset manifest",
+  "type": "object",
+  "required": ["schemaVersion", "project", "version", "sourceDigest", "releaseStatus", "licenseStatus", "hardwareQualified", "artifacts", "keyboardProfiles", "defaultKeyboardLayoutId", "cleanRoomNotice", "quickStart", "preset"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "project": {"const": "IffyDOS"},
+    "version": {"type": "string"},
+    "sourceDigest": {"$ref": "#/$defs/digest"},
+    "releaseStatus": {"const": "development"},
+    "hardwareQualified": {"const": false},
+    "licenseStatus": {"type": "string"},
+    "cleanRoomNotice": {"$ref": "#/$defs/document"},
+    "quickStart": {"$ref": "#/$defs/document"},
+    "defaultKeyboardLayoutId": {"const": "standard"},
+    "artifacts": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "path", "role", "model", "byteLength", "sha256"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+          "path": {"type": "string", "pattern": "^iffydos-[a-z0-9-]+[.](rom|prg|d64)$"},
+          "role": {"enum": ["c64-kernal", "c64-chargen", "drive-dos", "dos-utility", "basic-launcher", "test-media", "benchmark-media"]},
+          "model": {"enum": ["C64", "1541"]},
+          "byteLength": {"type": "integer", "minimum": 1},
+          "sha256": {"$ref": "#/$defs/digest"}
+        }
+      }
+    },
+    "keyboardProfiles": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["keyboardLayoutId", "locales", "kernal", "chargen", "nationalLetters"],
+        "properties": {
+          "keyboardLayoutId": {"type": "string"},
+          "locales": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+          "kernal": {"type": "string"}, "chargen": {"type": "string"}, "nationalLetters": {"type": "string"}
+        }
+      }
+    },
+    "preset": {
+      "type": "object", "required": ["optIn", "machine", "unit", "driveRom", "viceResources", "testedDriveSlots", "hardwareQualified"],
+      "properties": {"optIn": {"const": true}, "machine": {"const": "C64"}, "unit": {"const": 8},
+        "driveRom": {"const": "iffydos-1541"}, "hardwareQualified": {"const": false},
+        "viceResources": {"const": {"Drive8Type": 1541, "Drive8TrueEmulation": 1, "TrapDevice8": 0}}}
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "document": {"type": "object", "required": ["path", "sha256"],
+      "properties": {"path": {"type": "string"}, "sha256": {"$ref": "#/$defs/digest"}}}
+  }
+}

@@ -1,0 +1,486 @@
+accept_name:
+    lda cur_sa
+    cmp #15
+    jeq @cmd
+    lda action
+    cmp #$f0
+    bne @readonly
+    lda rxoverflow
+    bne @invalid
+    lda cur_sa
+    cmp #14
+    bne @disk
+    jsr control_open
+    bcc @ret
+@disk:
+    lda cur_sa
+    cmp #1
+    beq @readonly
+    lda active
+    cmp #$ff
+    beq @take
+    cmp cur_sa
+    bne @busy
+@take:
+    lda cur_sa
+    sta active
+    lda #0
+    sta statusid
+    sta grant
+    sta cached
+    ldx #0
+    ldy #0
+    lda rxname
+    cmp #'0'
+    bne @copy
+    lda rxname+1
+    cmp #':'
+    bne @copy
+    ldx #2
+@copy:
+    cpx rxlen
+    beq @end
+    lda rxname,x
+    cmp #','
+    beq @suffix
+    cpy #16
+    beq @invalid
+    sta filename,y
+    iny
+    inx
+    bne @copy
+@suffix:
+    ; Only read access. Reject write/append requests even on a data channel.
+    inx
+    cpx rxlen
+    beq @end
+    lda rxname,x
+    cmp #'W'
+    beq @readonly
+    cmp #'A'
+    beq @readonly
+    jmp @suffix
+@end:
+    sty fname_len
+    cpy #0
+    beq @invalid
+    lda #1
+    sta stream
+@ret:
+    rts
+@invalid:
+    lda #4
+    bne @error
+@readonly:
+    lda #3
+    bne @error
+@busy:
+    lda #5
+@error:
+    sta statusid
+    rts
+@cmd:
+    lda rxlen
+    cmp #1
+    bne @invalid
+    lda rxname
+    cmp #'I'
+    bne @invalid
+    lda #0
+    sta statusid
+    sta head
+    sta stream
+    sta control_kind
+    lda #$ff
+    sta active
+    rts
+status_text:
+    ldx statusid
+    lda statuslo,x
+    sta rawptr
+    lda statushi,x
+    sta rawptr+1
+    ldy #0
+@copy:
+    lda (rawptr),y
+    sta statusbuf,y
+    cmp #13
+    beq @done
+    iny
+    bne @copy
+@done:
+    rts
+statuslo: .lobytes msgok,msgboot,msgnofile,msgprotect,msgsyntax,msgbusy,msgread
+statushi: .hibytes msgok,msgboot,msgnofile,msgprotect,msgsyntax,msgbusy,msgread
+msgok: .byte "00,OK,00,00",13
+msgboot: .byte "73,IFFYDOS 1541 0.1,00,00",13
+msgnofile: .byte "62,FILE NOT FOUND,00,00",13
+msgprotect: .byte "26,WRITE PROTECT ON,00,00",13
+msgsyntax: .byte "30,SYNTAX ERROR,00,00",13
+msgbusy: .byte "70,NO CHANNEL,00,00",13
+msgread: .byte "20,READ ERROR,00,00",13
+prepare_stream:
+    lda #18
+    sta track
+    lda #0
+    sta sector
+    sta last
+    sta walking
+    lda #3
+    sta walking+1         ; Hard upper limit for a 35-track file chain.
+    jsr read_sector
+    jcs disk_read_bad
+    lda decoded+1
+    sta dirtrack
+    lda decoded+2
+    sta dirsector
+    lda filename
+    cmp #'$'
+    beq @listing
+@directory:
+    jsr read_directory
+    jcs disk_read_bad
+@entry:
+    ldx dirslot
+    lda decoded+3,x
+    and #$87
+    cmp #$82
+    bne @next
+    jsr match_name
+    bcs @next
+    ldx dirslot
+    lda decoded+4,x
+    sta track
+    lda decoded+5,x
+    sta sector
+    lda #2
+    sta stream
+    jmp read_file_sector
+@next:
+    jsr adv_directory
+    bcc @entry
+    lda dirtrack
+    bne @directory
+    lda #2
+    sta statusid
+    sec
+    rts
+@listing:
+    lda #0
+    sta free_blocks
+    sta free_blocks+1
+    ldx #4
+@free:
+    cpx #72                ; exclude the directory track
+    beq @skip_track
+    lda free_blocks
+    clc
+    adc decoded+1,x
+    sta free_blocks
+    bcc @skip_track
+    inc free_blocks+1
+@skip_track:
+    txa
+    clc
+    adc #4
+    tax
+    cpx #144
+    bne @free
+    lda #1
+    sta basic_next
+    lda #8
+    sta basic_next+1
+    lda #3
+    sta stream
+    lda #0
+    sta dirstate
+    sta linepos
+    lda #1
+    sta linebuf
+    lda #8
+    sta linebuf+1
+    ; A nonzero BASIC link, block count and the disk title.
+    lda #23
+    jsr dir_link
+    sta linebuf+2
+    stx linebuf+3
+    lda #0
+    sta linebuf+4
+    sta linebuf+5
+    lda #34
+    sta linebuf+6
+    ldx #0
+@title:
+    lda decoded+1+$90,x
+    cmp #$a0
+    bne :+
+    lda #32
+:   sta linebuf+7,x
+    inx
+    cpx #16
+    bne @title
+    lda #34
+    sta linebuf+23
+    lda #0
+    sta linebuf+24
+    lda #25
+    sta linelen
+    lda #$ff
+    sta dirslot
+    clc
+    rts
+read_directory:
+    jsr count_sector
+    bcs disk_read_bad
+    lda dirtrack
+    sta track
+    lda dirsector
+    sta sector
+    jsr read_sector
+    bcs disk_read_bad
+    lda decoded+1
+    sta dirtrack
+    lda decoded+2
+    sta dirsector
+    lda #0
+    sta dirslot
+    clc
+    rts
+adv_directory:
+    lda dirslot
+    clc
+    adc #32
+    sta dirslot
+    rts
+count_sector:
+    lda walking
+    bne :+
+    lda walking+1
+    beq @end
+    dec walking+1
+:   dec walking
+    clc
+    rts
+@end:
+    sec
+    rts
+disk_read_bad:
+    lda #6
+    sta statusid
+    lda #0
+    sta head
+    sec
+    rts
+match_name:
+    ldy #0
+@cmp:
+    cpy fname_len
+    beq @length
+    lda filename,y
+    cmp #'*'
+    beq @yes
+    cmp #'?'
+    bne @literal
+    lda decoded+6,x
+    cmp #$a0
+    beq @no
+    jmp @next
+@literal:
+    cmp decoded+6,x
+    bne @no
+@next:
+    inx
+    iny
+    bne @cmp
+@length:
+    cpy #16
+    beq @yes
+    lda decoded+6,x
+    cmp #$a0
+    bne @no
+@yes:
+    clc
+    rts
+@no:
+    sec
+    rts
+read_file_sector:
+    jsr count_sector
+    bcs disk_read_bad
+    jsr read_sector
+    bcs disk_read_bad
+    lda decoded+1
+    sta nexttrack
+    lda decoded+2
+    sta nextsector
+    lda #2
+    sta filepos
+    lda nexttrack
+    bne @full
+    lda nextsector
+    cmp #2
+    bcc disk_read_bad
+    sta fileend             ; final sector last used index
+    clc
+    rts
+@full:
+    lda #$ff
+    sta fileend
+    clc
+    rts
+next_stream_byte:
+    lda stream
+    cmp #3
+    beq next_dir_byte
+    lda filepos
+    bne @have
+    lda nexttrack
+    beq @bad
+    sta track
+    lda nextsector
+    sta sector
+    jsr read_file_sector
+    bcs @bad
+@have:
+    ldx filepos
+    inc filepos
+    lda nexttrack
+    bne @byte
+    cpx fileend
+    bne @byte
+    lda #1
+    sta last
+@byte:
+    lda decoded+1,x
+    clc
+    rts
+@bad:
+    sec
+    rts
+next_dir_byte:
+    ldx linepos
+    cpx linelen
+    jne @emit
+    lda dirstate
+    cmp #1
+    jeq @terminal
+    cmp #2
+    jeq @bad
+@find:
+    lda dirslot
+    cmp #$ff
+    bne @inspect
+    lda dirtrack
+    beq @end
+    jsr read_directory
+    jcs @bad
+@inspect:
+    ldx dirslot
+    lda decoded+3,x
+    and #7
+    beq @skip
+    sta dtype
+    lda decoded+31,x
+    sta linebuf+2
+    lda decoded+32,x
+    sta linebuf+3
+    lda #34
+    sta linebuf+4
+    ldy #0
+@name:
+    lda decoded+6,x
+    cmp #$a0
+    beq @suffix
+    sta linebuf+5,y
+    inx
+    iny
+    cpy #16
+    bne @name
+@suffix:
+    lda #34
+    sta linebuf+5,y
+    lda #32
+    sta linebuf+6,y
+    ldx dtype
+    lda typ1,x
+    sta linebuf+7,y
+    lda typ2,x
+    sta linebuf+8,y
+    lda typ3,x
+    sta linebuf+9,y
+    lda #0
+    sta linebuf+10,y
+    tya
+    clc
+    adc #11
+    sta linelen
+    jsr dir_link
+    sta linebuf
+    stx linebuf+1
+    jsr next_slot
+    jmp @restart
+@skip:
+    jsr next_slot
+    jmp @find
+@end:
+    lda #17
+    sta linelen
+    jsr dir_link
+    sta linebuf
+    stx linebuf+1
+    lda free_blocks
+    sta linebuf+2
+    lda free_blocks+1
+    sta linebuf+3
+    ldx #12
+@free_msg:
+    lda free_msg,x
+    sta linebuf+4,x
+    dex
+    bpl @free_msg
+    inc dirstate
+    jmp @restart
+@terminal:
+    lda #0
+    sta linebuf
+    sta linebuf+1
+    inc dirstate
+    lda #2
+    sta linelen
+@restart:
+    ldx #0
+    stx linepos
+@emit:
+    inc linepos
+    lda dirstate
+    cmp #2
+    bne @out
+    lda linepos
+    cmp linelen
+    bne @out
+    inc last
+@out:
+    lda linebuf,x
+    clc
+    rts
+@bad:
+    sec
+    rts
+next_slot:
+    jsr adv_directory
+    bcc :+
+    lda #$ff
+    sta dirslot
+:   rts
+typ1: .byte "DSPUR???"
+typ2: .byte "EERSE???"
+typ3: .byte "LQGRL???"
+free_msg: .byte "BLOCKS FREE.",0
+dir_link:
+    clc
+    adc basic_next
+    sta basic_next
+    bcc :+
+    inc basic_next+1
+:   ldx basic_next+1
+    rts
