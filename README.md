@@ -1,6 +1,6 @@
 # IffyDOS engineering and governance plan
 
-**Plan 0.1 · 6 December 2026 · Design stage**
+**Plan 0.2 · 6 December 2026 · Design stage**
 
 IffyDOS is a free alternative for C64 users who want faster disk access and a DOS wedge. The first release target is a real BASIC `LOAD` from a disk image in the X64 IDE resident emulator, accelerated by an original C64 KERNAL and a matching original 1541 drive ROM. The same images are candidates for an owner-selected Commodore 64 Ultimate (C64U) installation. Hardware support requires its own qualification. There are no ROM builds or performance results in this planning release.
 
@@ -10,7 +10,9 @@ IffyDOS is a free alternative for C64 users who want faster disk access and a DO
 
 **What ships.** A complete 8 KiB replacement KERNAL, complete model-specific drive ROMs, an original wire protocol and DOS wedge, and a versioned release manifest. Standard IEC remains a first-class transport on both ends. Choosing only the KERNAL gives users the wedge and standard disk I/O. Fast reads require a peer that identifies itself and accepts that particular transfer. Users can run the ROM pair with standalone VICE independently of either IDE or hardware deployment.
 
-**Free distribution.** Official IffyDOS sources and ROM downloads will be available at zero price. Users need no JiffyDOS purchase or binary for IffyDOS. The C64 or emulator supplies its own lawfully usable BASIC and character ROMs. The owner chooses the redistribution license before the first public release. The proposed license and its effect on IDE packaging are in section 6.
+**Keyboard choice.** Plan for Scandic (Finnish/Swedish, Danish and Norwegian), German, Polish, French (France), US English and UK English. The first national keyboard reference is the Finnish C64C with Å, Ä and Ö. Each layout covers typing on the physical machine as well as typing from a PC in X64 IDE. [Regional C64 keyboards](#regional-c64-keyboards)
+
+**Free distribution.** Official IffyDOS sources and ROM downloads will be available at zero price. Users need no JiffyDOS purchase or binary for IffyDOS. The C64 or emulator supplies its own lawfully usable BASIC ROM. The standard profile uses its existing character ROM. A regional profile can use a compatible installed character set or an original IffyDOS character ROM. The owner chooses the redistribution license before the first public release. The proposed license and its effect on IDE packaging are in section 6.
 
 | Boundary | Governing rule |
 | --- | --- |
@@ -37,6 +39,27 @@ Implement the complete socket image from reset. Start with memory and vector ini
 | Legacy loaders | Release the bus and restore the caller's interrupt state on every exit. Idle code never watches or rewrites CIA traffic. A program that drives the pins or banks out the KERNAL owns its transactions. Honor application-installed vectors. A drive-side RAM loader also needs working upload/execute commands. An upload that calls private drive ROM routines, or a program that jumps inside a particular host ROM, may fail. Provide a compatibility cold boot and selection of the user's prior host **and** drive ROMs for those titles. |
 
 The ABI reference for these contracts is Commodore's documentation. ABI addresses are public interface requirements. Linker placement of IffyDOS implementations is an original design decision. [KERNAL interfaces][prg5] · [C64 memory map][zp] · [1541 user's guide][dos]
+
+### Regional C64 keyboards
+
+**Scandic** is the IffyDOS selector family. The owner remembers a Finnish C64C whose national ROM mapped Ä, Ö and Å. A photograph of a C64C in Helsinki shows all three key legends. VICE contributors also tested a shared Finnish/Swedish host keymap and reported that national letters depended on the guest KERNAL and character ROM. These observations establish a concrete first target. Check the original keystrokes, returned bytes and displayed letters separately. [Helsinki C64C photograph][fic64c] · [VICE contributors’ Finnish/Swedish test report][finswe]
+
+| Layout in IffyDOS | Implementation and distinguishing keys to test |
+| --- | --- |
+| **Scandic – Finnish / Swedish** (`fi-FI`, `sv-SE`) | Both names select one proposed QWERTY guest map. Type `PÄÄ`, `YÖ` and `ÅBO`, then `åäö` in lower/uppercase mode. Check the printed legends, access to displaced punctuation and both countries’ host bindings. |
+| **Scandic – Danish** (`da-DK`) | QWERTY with Æ, Ø and Å. On a Danish PC the two keys after L are **Æ, Ø**. A documented Danish C64 has local legends on stickers. Capture the C64 positions and modifier results from that type of keyboard. [Danish host layout][dkkeys] · [Danish C64 key legends][dkc64] |
+| **Scandic – Norwegian** (`nb-NO`) | QWERTY with the same three letters. On a Norwegian PC the keys after L are **Ø, Æ**. Qualify native Norwegian C64 key positions independently of the Danish reference. [Norwegian host layout][nokeys] |
+| **German** (`de-DE`) | QWERTZ. Test Y/Z, Ä/Ö/Ü, ß, quotes and `@`. |
+| **Polish** (`pl-PL`) | Start with Polish Programmers QWERTY. Test `ą ć ę ł ń ó ś ź ż`, including the distinction between `ź` and `ż`. Specify native C64 chords for the letters available through AltGr on a PC. |
+| **French (France)** (`fr-FR`) | Start with classic French AZERTY. Test A/Q, Z/W, M, the shifted number row, `é è à ç` and quotes in a BASIC command. |
+| **English (USA)** (`en-US`) | Standard C64 QWERTY guest. Verify US host bindings for `@`, double quote and access to the C64 pound sign. |
+| **English (UK)** (`en-GB`) | Share the standard C64 guest map with US English. Keep UK host bindings for double quote, `@` and `£`. Test each from a UK keyboard. |
+
+On a Finnish/Swedish PC the two keys after L are Ö, Ä. The key in the Ä position therefore gives Ø on a Danish PC and Æ on a Norwegian PC. The owner also recalls Ø as an alternate on Ä on a Scandic keyboard. For a C64 exhibiting that behavior, document the selector or modifier and test both letters on the same physical key. Keep plain Ä available in the Finnish/Swedish profile. Label new regional mappings as IffyDOS designs wherever historical equivalence is unverified. [Finnish layout][fikeys] · [Swedish layout][svkeys] · [Danish layout][dkkeys] · [Norwegian layout][nokeys] · [Microsoft host keyboard layouts][hostkeys]
+
+**From keypress to screen.** A physical C64 presents an 8×8 switch matrix to CIA1. RESTORE has a separate NMI path. The IffyDOS `SCNKEY` routine translates a position plus modifiers into a keyboard-buffer byte for `GETIN` and the screen editor. The editor converts printable bytes to screen codes, and the active character set supplies their glyphs. Document each locale fixture as physical key, matrix position and modifiers, returned PETSCII byte, screen code, character-set bank and expected glyph. Direct-CIA games must still see the physical switches. Preserve Shift, Shift Lock, Commodore, CTRL, cursor/function keys, RUN/STOP and RESTORE. [Commodore keyboard scan][keyscan] · [Keyboard and RESTORE circuitry][keycircuit] · [Commodore screen display codes][screenchars]
+
+**ROM and disk compatibility.** Link one original guest map into each regional 8 KiB KERNAL from the same source. Count it inside the existing keyboard budget and share a binary across labels when the complete guest fixtures agree. For national letters, pair the map with a verified user-held character set or an optional, independently drawn 4 KiB IffyDOS character ROM. Record visible letters in both character-set modes and any graphics a regional set replaces. A missing glyph set must be visible in the preset preview, with the standard profile available. BASIC keywords and wedge commands keep their spelling. Saving a filename, listing it and loading it again must preserve its exact bytes. The drive ROM and IEC protocol have no locale setting.
 
 ### Memory and interrupt budget
 
@@ -88,6 +111,7 @@ This document is the initial tracked deliverable. Create the following directori
 | --- | --- |
 | `spec/`, `governance/` | Public ABI and IEC contracts, original wire grammar/vectors, media/command specifications, source register, contributor declarations, decisions and release gates. |
 | `src/kernal/`, `src/drive/{1541,1541ii,1571,1581}/`, `src/drive/common/` | Original host and model-specific drive sources. Share DOS/wire logic only where behavior agrees. Each model owns its board interface, link map and reset path. Create a model directory when its port begins. |
+| `src/keyboard/` | Original regional map definitions and glyph designs for character sets the project builds. Each profile points to its specification and typing fixtures. |
 | `tools/`, `build-config/` | Pinned assembler/linker metadata and digests, original linker maps and reproducible build/package entry point. |
 | `tests/`, `evidence/` | Original ABI, protocol, disk, emulator and session fixtures. Generator seeds, sanitized pin traces, timing reports, test results and qualification records. Licensed stock images are supplied to an external lab runner. |
 | `contracts/`, `dist/` | Tracked manifest schema, importer fixtures and compatibility policy. `dist/` is generated release output. Release artifacts are built from the tagged source tree and published separately. |
@@ -97,12 +121,13 @@ Use a pinned `ca65`/`ld65` toolchain with original linker configuration. The pla
 | Manifest v1 field group | Required meaning for consumers |
 | --- | --- |
 | Identity and provenance | `schemaVersion`, `project = IffyDOS`, release version, source commit, toolchain lock digest, original-source provenance reference, license identifier and notice path. Separate project, manifest, wire and peer ABI versions. |
-| Per artifact | Stable ID, role (`c64-kernal` or `drive-dos`), exact machine/model, relative archive path, raw format, base address, byte length, SHA-256 and build ID. Proposed names include `iffydos-c64-kernal.rom` and `iffydos-1541.rom`. Only name a model alias if that exact hash passed on both models. |
+| Per artifact | Stable ID, role (`c64-kernal`, `drive-dos` or optional original `c64-chargen`), exact machine/model, relative archive path, raw format, load address or chip slot, byte length, SHA-256 and build ID. Proposed names include `iffydos-c64-kernal.rom` and `iffydos-1541.rom`. Only name a model alias if that exact hash passed on both models. |
+| Keyboard profile | A stable `keyboardLayoutId` identifies the guest map. Record selectable locale aliases, KERNAL artifact ID, compatible character-set IDs and qualification evidence. `fi-FI` and `sv-SE` can reference one pair of artifacts. Physical or symbolic host bindings are a separate launch preference. An older preset with no keyboard fields uses the standard guest mapping and the user's existing host bindings. |
 | Pair and capabilities | Allowed peer IDs/ranges, wire major/minor, supported operations/directions, maximum frame and clock profiles, standard-IEC fallback, required backend features, optional preset ID. Preset lists a complete tested ROM pair. Host-only conventional operation is a separately labeled selection. |
 | Qualification | Per-target evidence ID and status such as `experimental`, `emulator-qualified` or `hardware-qualified`, with emulator/build or product/board/firmware and restrictions. Missing evidence conveys no support. C64U session and persistent-install qualification are separate entries. |
 | Package and validation | Archive contains the manifest, original release ROMs, checksums, license/notices and qualification summary. Reject unknown schema major, unknown required fields, incompatible pairs, ambiguous model, absolute/traversing paths, duplicate entries and size/hash/signature mismatches before applying anything. Permit additive optional metadata within the schema major. Never fill a missing role with a downloaded commercial ROM. |
 
-Embed a build ID derived from source and build inputs in each original ROM. Expose it in the host DOS prompt or drive identity reply so a test can identify the executing pair without a ROM dump. Compute the external SHA-256 over the final bytes after linking and bind both identifiers in the signed manifest.
+Embed a build ID derived from source and build inputs in each original KERNAL and drive ROM. Expose it in the host DOS prompt or drive identity reply so a test can identify the executing pair without a ROM dump. Compute the external SHA-256 over the final bytes after linking and bind both identifiers in the signed manifest. Identify an original character ROM by its external digest and verify its active glyphs with the keyboard fixtures.
 
 ### VICE and the X64 IDE resident C64
 
@@ -111,6 +136,7 @@ VICE distinguishes True Drive Emulation (TDE), which runs the drive CPU and ROM,
 | Slot in the release manifest | Raw size | Upstream VICE resource | Qualification target |
 | --- | ---: | --- | --- |
 | C64 KERNAL | 8,192 B | `KernalName` | Host boot, public ABI and standard/fast dispatch |
+| Optional regional C64 character generator | 4,096 B | `ChargenName` | Visible national letters and graphics in both VIC-II character-set modes |
 | 1541 drive | 16,384 B | `DosName1541` | First matched pair, 35-track D64 |
 | 1541-II drive | 16,384 B | `DosName1541ii` | Separate board identity, reset and bus tests |
 | 1571 drive | 32,768 B | `DosName1571` | Later port, double-sided D71 and C64 standard IEC |
@@ -130,9 +156,13 @@ Validate model and role as well as file length. Two drive families can accept th
 
 The IDE action **Import IffyDOS preset** verifies and caches the package under its own ID. **Run with IffyDOS** shows the host/drive pair, unit, TDE, media and fallback. Store an explicit per-launch opt-in that pins release and hashes. Resolve it into a disposable resident profile before starting the core. A C64U machine target, opening an existing project, import alone, or a normal build must never select the preset or contact hardware. On stop, crash, project switch or checksum failure, discard the override and retain the prior user configuration. Capture a before/after profile comparison. Restore snapshots only for matching ROM hashes and backend identities.
 
+Show the **C64 keyboard** and **host keyboard** separately in the resident preset. Positional mode maps physical host keys to C64 matrix switches for games. Symbolic mode finds the C64 chord for the requested symbol using the active guest map. Apply the translation once so German Y/Z and French A/Q cannot swap twice. Use an explicit profile binding when the pinned VICE build lacks a matching host keymap. The operating-system language can suggest a host layout. It never selects a guest ROM. [VICE manual, section 1.2 on keyboard emulation][vicemodes]
+
 ### C64U evidence and deployment
 
 Product firmware versions and upstream Ultimate firmware versions have different numbering. The evidence below distinguishes a published feature from a measurement on a particular unit. This plan has no hardware measurements.
+
+For native keyboard qualification, record the C64U edition, physical key legends, selected guest KERNAL and active character set. Supply a position diagram for owners using a regional ROM with standard keycaps. Start with the built-in keyboard. Verify any file/slot route for an alternate character generator on the specific firmware before offering it. Include that selector and its previous value in the same session/flash preview and recovery journal as the KERNAL. Where no compatible glyph source can be selected, report the limitation for that board. [C64U guide, chapter 3][c64uguide]
 
 | Evidence | What it establishes | What the first hardware run must establish |
 | --- | --- | --- |
@@ -169,6 +199,8 @@ Each slice ends with a reviewable specification or build, named test inputs and 
 | S7 · hardware qualification lead | Real C64U session, optional persistent-install qualification and rollback. Can start from S5 using USB/SD. IDE-to-device qualification also needs S6 and the downstream session feature. | Run V13–V16 on a recorded board/firmware. Prove stock Software IEC fallback, the matched A/B drive path, firmware-specific reset and slot behavior, and recovery after disconnect. Grant separate statuses for manual install, transient session and IDE deploy. Without hardware, publish the emulator results and mark these statuses pending. |
 | S8 · drive/transport maintainers | Model-specific 1571 and 1581 ports, remaining DOS commands, and optional fast writes. Each has an independent scope decision after S5. | Boot the correct 32 KiB ROM in its matching drive, qualify native media and standard IEC first, then repeat negotiated-load and mixed-peer tests. Fast writes require new capability negotiation, idempotent retry, an explicit commit point and power-loss recovery on disposable media. A supported read never implies a supported write. |
 
+**Keyboard delivery gates.** S0 records key legends and defines the key-to-byte and glyph fixtures for each layout. S1 brings up the standard and Finnish/Swedish KERNALs first, then the remaining regional maps against the same ABI. At S5 run V17 on each advertised guest profile. At S6 run V18 in the actual resident IDE. S7 adds V19 for each advertised physical configuration. Record the status per layout and target so a missing reference keyboard holds only its historical or hardware claim.
+
 ### Release control
 
 Tag source and ROM releases independently of X64 IDE. Increment the wire major for incompatible timing, framing or state changes. A minor capability requires positive negotiation by both peers. Increment the manifest major for incompatible importer changes. A preset pins immutable hashes and remains available beside its successor. A regression can withdraw a preset from new selections and identify the last qualified pair without replacing a user's local ROMs. Publish the release scope, known incompatibilities, evidence IDs, license/notices and recovery instructions with the signed manifest. The release reviewer checks the package offline against the public verification key.
@@ -187,6 +219,7 @@ Tag source and ROM releases independently of X64 IDE. Increment the wire major f
 | Drive/media differences or interrupted writes / DOS engineer | Corrupt file chains or incorrect model support | Independent filesystem readback, fault-injected writes, write-protected disks, separate board images/evidence. Hold the affected write or port claim. |
 | Firmware variance, implicit flash writes or concurrent settings changes / device integrator | Unbootable KERNAL or loss of the owner's settings | Discover capabilities, capture prior state, use unique file names and compare before restoring. Gate automatic selection on a rehearsed board-specific recovery and persistent-install consent. |
 | Private-entry loaders or nonparticipating storage / qualification lead | Software-specific failures or misleading speed expectations | Test original direct-bus and uploaded-drive fixtures, publish owner-observable symptoms and both-ROM stock recovery. Keep the Software IEC backend on conventional IEC. |
+| Regional key legends, bytes and glyphs disagree / KERNAL and IDE leads | Typing produces the wrong letter, a game reads the wrong key or two filenames become indistinguishable | Verify host binding, raw matrix, returned byte, on-screen glyph and disk bytes independently. Track keyboard revision and character set with each result. |
 
 ### Verification matrix
 
@@ -210,6 +243,9 @@ Use the same original, deterministic media generator and expected payload hashes
 | V14 | C64U session with a disposable disk, disconnect before/after each config, mode, mount and ROM action. Include a pre-existing custom selection, an unknown temporary ROM and a concurrent user edit. | Capture/apply/readback/restore journal demonstrates recovery or a specific refusal. Reconnect to the same device, preserve outside edits, and observe original persisted settings after cold boot. Network failure never escalates to flash installation. |
 | V15 | Explicit C64U installation on a qualification unit, first rehearsing menu recovery. Exercise canceled preview, successful install, previous slot reselection and cold-boot recovery. | Canceled run produces zero flash writes. Confirmed run identifies exact files/settings written, boots both versions as selected, and recovers prior operation. Use valid original images. Retain the recovery record per edition/build. |
 | V16 | Archive/import, IDE resident run, IDE session/file workflow and a fresh stock project. Try corruption, unsupported schema, wrong pair, old snapshot and missing downstream support. | Two clean package builds match, invalid import changes nothing, stock profiles compare equal, and supported workflows complete end to end. Archive a redacted action log proving no flash or device writes from ordinary open/build/import. |
+| V17 | Each guest map with its declared character set in VICE. Exercise unshifted, shifted, Commodore and CTRL combinations, charset switch, repeat, STOP/RESTORE and direct-CIA reads. | Record `GETIN` bytes and visible output independently. With the Finnish/Swedish map type `PRINT "ÅÄÖ"`, then save, list and reload a scratch PRG named `YÖ`. Compare directory-name bytes and payload. Repeat with each region's distinguishing letters and with `LOAD"$",8` and `!DIR 8` on every profile. |
+| V18 | Each named PC layout in X64 IDE, in symbolic and positional modes, including both Finnish and Swedish host selections, the two Danish/Norwegian key orders, Polish AltGr and French dead keys. | Symbolic typing produces the intended guest bytes once. A direct-matrix test sees expected switches in positional mode. Key-up/focus loss releases modifiers. Switching back to a standard launch restores its bindings. A missing character set is reported before promising national glyphs. |
+| V19 | Finnish C64C reference, Swedish/Danish/Norwegian reference keyboards as available, and each claimed C64U board/firmware. Operate through normal keyboard input and screen output. | Record key legends, physical positions, modifiers, returned bytes and visible glyphs for each reference. Check the Ø/Ä legend and Danish/Norwegian key order independently. On C64U reproduce the native typing/filename test, then restore the preceding KERNAL and character set. Record any unmeasured combination as pending. |
 
 For timing qualification, capture ATN/CLK/DATA with a logic analyzer at the actual accessible IEC bus, reference ground, sample rate and timebase recorded. Use at least ten samples across the shortest observed transition interval. Compare emulator edge intervals with pin measurements under equivalent workloads. Establish whether internal A/B traffic is visible at the DIN connector on that configuration. If isolated, publish the internal drive's end-to-end result and use a separately identified observable setup for electrical claims. Never classify an emulator trace as a C64U measurement.
 
@@ -218,6 +254,7 @@ For timing qualification, capture ATN/CLK/DATA with a logic analyzer at the actu
 - [ ] Each spec requirement has either a public interface citation, an original design decision, or an approved black-box test record with machine/firmware and procedure. Cite only the relevant manual sections and record their revision or retrieval date.
 - [ ] Contributors attest to original authorship, list design inputs and flag exposure to excluded material. A reviewer assigns affected work to a clean contributor or re-specifies it from permissible evidence when necessary.
 - [ ] Trace every hand-authored table, constant set, generated lookup table and fixed entry to an allowed interface or original derivation. Regenerate tables from reviewed rules. Accept no binary patch, copied routine, undocumented ROM offsets or third-party ROM as input.
+- [ ] Derive regional keymaps from published interfaces, key legends and black-box typing results. Draw any shipped font independently. Keep proprietary localized KERNAL tables and character bitmaps out of the sources, fixtures and release archive.
 - [ ] Test media, PRGs, command scripts and protocol vectors have known authorship. Local stock assets are access-controlled outside checkout, build cache, CI uploads and release packaging. Retain observable results only.
 - [ ] Verify the archive and tracked history against a release allowlist. Inspect unexpected binary blobs, encoded payloads, archives, fixtures, logs and installer contents for provenance before publishing. The signed artifact index accounts for every shipped ROM byte range via the original build and map.
 - [ ] Two clean builds reproduce the ROMs. Verify digests, model IDs, license/notices and qualification statuses against the signed manifest. A reviewer other than the author records the audit outcome and exceptions.
@@ -234,6 +271,7 @@ For timing qualification, capture ATN/CLK/DATA with a logic analyzer at the actu
 | D03 | An identified host alone cannot enable fast mode. Standard IEC on both original endpoints is required. Only a compatible addressed peer and a fresh grant authorize private signaling. |
 | D04 | Deployment to a physical device is owner-selected. Session changes need a known recovery path. Any internal flash file copy or persistent configuration save requires its own explicit preview and confirmation. |
 | D05 | Advertise features by tested host, drive, backend and firmware tuple. Emulator, physical session and persistent-install evidence have separate gates. The planning release makes no qualified speed or hardware claim. |
+| D06 | Use **Scandic** as the family label. Offer Finnish and Swedish names for a common candidate map, plus distinct Danish and Norwegian selections. Scope each guest selection to its KERNAL and compatible glyph set. |
 
 ### Assumptions & Open Questions
 
@@ -242,7 +280,7 @@ These are reversible engineering choices or pending owner decisions. Treat all p
 | ID | Working assumption or open decision | Who resolves it and when |
 | --- | --- | --- |
 | A01 | First useful pair is C64 + 1541, nominal speed, PAL and NTSC, D64 and fast PRG reads. 1541-II needs separate evidence. 1571/D71, 1581/D81 and fast writes follow independently. | Owner and qualification lead ratify release scope at S0 and each port at S8. |
-| A02 | A complete original 8 KiB KERNAL can support the advertised BASIC/ABI, a small wedge and transport. Stock BASIC/chargen are external runtime inputs that the operator may lawfully use. | KERNAL lead checks linker headroom, BASIC behavior and each peripheral at S1/S4. Offer an original RAM wedge or revise the scope if capacity fails. |
+| A02 | A complete original 8 KiB KERNAL can support the advertised BASIC/ABI, one keyboard map, a small wedge and transport. The standard profile uses lawfully supplied BASIC and character ROMs. | KERNAL lead checks linker headroom, BASIC behavior and each peripheral at S1/S4. Offer an original RAM wedge or revise the scope if capacity fails. |
 | A03 | One cold-start-reserved page, zero permanent private ZP, transient `$C1–$C4` during an exclusive disk call and 48 additional foreground stack bytes are sufficient. An enhanced boot reserves the page before BASIC. A proposed held STOP at cold start selects compatibility mode. | KERNAL lead publishes symbol/lifetime map, checks cartridges/BASIC/RS-232 reservations, and demonstrates disarm before an overlapping load at S1/S4. |
 | A04 | The proposed literal read-only capability file, SA 14, direct-mode wedge syntax and operator-selected pairing are usable. The candidate prefix can collide with an ordinary filename. A fresh challenge, full reply validation and positive per-transfer grant are mandatory. | Protocol lead and wedge author qualify collisions, busy status channels, disk swaps, vectors and DOS parsing at S0/S3/S4. Change the grammar before wire freeze if needed. |
 | A05 | Four-phase CLK/DATA symbols, 128-byte frames, stated CRC/field sizes, stop-and-wait, two retries, the three deadlines and 32-cycle critical section are provisional. Cooperative interrupt handlers eventually return. A reset/unwind needs a separate recovery path. | Protocol lead measures margins under contention at S3/S5/S7. Freeze a timing profile only after passing its gate. |
@@ -253,6 +291,7 @@ These are reversible engineering choices or pending owner decisions. Treat all p
 | A10 | An owner can make a C64U and disposable media available for qualification. Access to a classic C64, physical drives, logic analyzer and more than one board revision is unconfirmed. | Qualification lead records hardware actually used. Lack of access keeps the corresponding claim pending while emulator work proceeds. |
 | A11 | Twenty repeat runs, the 16 KiB and fragmented fixtures, and a 2× median end-to-end target give a meaningful first comparison. These are proposed acceptance thresholds. | Owner and test lead freeze fixture seed, host/drive settings, warm/cold procedure, performance and jitter limits before the S5 benchmark. Report misses. |
 | A12 | Zero-price distribution is decided. **BSD-2-Clause** is proposed for original source and ROMs because it permits source and binary redistribution with notices. The owner has not selected a license, copyright notice, signing authority or public hosting location. | Owner decides before external publication or IDE bundling. Record the decision, contributor terms and required notices in the release tree. [BSD-2-Clause terms][bsd] |
+| A13 | Finnish and Swedish can share the original guest map, and US and UK English can share the standard guest map. Danish and Norwegian can share glyphs while retaining their keyboard assignments. Polish Programmers and classic French AZERTY are the initial PC conventions. | The keyboard maintainer checks regional evidence at S0 and V17–V19. Split any alias whose observed behavior differs. Historical Norwegian C64 placement, secondary legends and C64U regional character-set selection remain open. |
 
 Primary platform references were checked on 6 December 2026. A release must cite the source revision and effective hardware/software build for any platform-dependent claim it carries forward.
 
@@ -277,3 +316,14 @@ Primary platform references were checked on 6 December 2026. A release must cite
 [ca65]: https://cc65.github.io/doc/ca65.html
 [ld65]: https://cc65.github.io/doc/ld65.html
 [bsd]: https://opensource.org/license/bsd-2-clause
+[fic64c]: https://commons.wikimedia.org/wiki/File:Commodore_64C_Tietokonemuseo.JPG
+[finswe]: https://sourceforge.net/p/vice-emu/patches/344/
+[dkc64]: https://breadbox64.com/c64-hardware/commodore-64/assy-250407-rev-b/
+[fikeys]: https://unicode.org/cldr/charts/41/keyboards/layouts/fi.html
+[svkeys]: https://unicode.org/cldr/charts/41/keyboards/layouts/sv.html
+[dkkeys]: https://unicode.org/cldr/charts/41/keyboards/layouts/da.html
+[nokeys]: https://unicode.org/cldr/charts/41/keyboards/layouts/nb.html
+[hostkeys]: https://learn.microsoft.com/en-us/globalization/windows-keyboard-layouts
+[keyscan]: https://www.devili.iki.fi/Computers/Commodore/C64/Programmers_Reference/Chapter_2/page_094.html
+[keycircuit]: https://www.devili.iki.fi/Computers/Commodore/C64/Service_Manual/Page_12.html
+[screenchars]: https://www.homecomputermuseum.nl/wp-content/uploads/2020/04/Commodore-64_Users-Guide-1982.pdf#page=138
