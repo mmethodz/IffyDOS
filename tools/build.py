@@ -14,7 +14,7 @@ from gcr import tables as gcr_tables
 from keymaps import PROFILES, write_include
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.2.0-dev.1"
+VERSION = "0.2.0-dev.2"
 
 
 def digest(data):
@@ -118,7 +118,7 @@ def build(directory, output, build_dir, profile_drive=False):
         members[name]=data
         (output/name).write_bytes(data)
         manifest[key]={"path":name,"sha256":digest(data)}
-    manifest["license"]["spdxId"]="PolyForm-Noncommercial-1.0.0"
+    manifest["license"]["spdxId"]="LicenseRef-IffyDOS-Noncommercial-1.0"
     manifest["preset"]={
         "optIn":True, "machine":"C64", "unit":8,
         "driveRom":"iffydos-1541", "kernalFrom":"keyboardProfiles[].kernal",

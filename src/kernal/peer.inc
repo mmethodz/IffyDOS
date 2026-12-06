@@ -418,7 +418,7 @@ base_load:
     jmp fileload
 .endif
 fast_load:
-.ifndef WEDGE
+.if !.defined(WEDGE) .and !.defined(STOCK_PATCH)
     jsr group_video_standard
 .endif
     lda $c1
@@ -466,6 +466,19 @@ fast_load:
     .endif
     jsr receipt
     jcs fast_unavailable
+.ifdef STOCK_PATCH
+    bit $9d                 ; direct-mode messages follow the KERNAL SETMSG flag
+    bpl :+
+    ldx #0
+@message:
+    lda loading_message,x
+    jsr $ffd2
+    inx
+    cpx #loading_end-loading_message
+    bne @message
+:
+    jsr group_video_standard
+.endif
 @block:
     jsr $ffe1
     jeq fast_fail
@@ -684,15 +697,17 @@ peer_gap:
     bne @outer
     rts
 fast_unavailable:
-    ; Only an ordinary read-only PRG name is eligible. No payload was
-    ; accepted yet. Disarm the stale peer and reopen on conventional IEC.
+    ; No payload was accepted. Reopen through conventional IEC. The stock
+    ; patch keeps its paired drive available for the next filename.
     jsr control_close
     jsr file_close
     jsr restore_peer_ptr
     ldx reloc
     ldy reloc+1
     lda #0
+.ifndef STOCK_PATCH
     sta peer_unit
+.endif
     sta $90
     jmp base_load
 fast_fail:
@@ -792,6 +807,44 @@ valid_frame:
 ; A holds the high CRC byte and X the low byte. The full-sector receiver
 ; already has a contiguous staging buffer; neither pass touches user RAM.
 packet_crc:
+.ifdef PROMPT_CRC
+    ; Header and payload are contiguous in the stock-based receiver.
+    jsr crc_init
+    lda hdr+9
+    clc
+    adc #10
+    sta peer_size
+    ldx #0
+    bcc @tail
+@byte:
+    stx peer_index
+    lda hdr,x
+    jsr crc_indexed
+    ldx peer_index
+    inx
+    bne @byte
+@spill:
+    cpx peer_size
+    beq @done
+    stx peer_index
+    lda hdr+256,x
+    jsr crc_indexed
+    ldx peer_index
+    inx
+    bne @spill
+@tail:
+    stx peer_index
+    lda hdr,x
+    jsr crc_indexed
+    ldx peer_index
+    inx
+    cpx peer_size
+    bne @tail
+@done:
+    lda crc_hi
+    ldx crc_lo
+    rts
+.else
     lda #<blockbuf
     sta $c1
     lda #>blockbuf
@@ -850,6 +903,7 @@ packet_crc:
     bne @tail
 @done:
     rts
+.endif
 .endif
 fast_receive:
     php

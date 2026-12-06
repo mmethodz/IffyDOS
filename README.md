@@ -2,11 +2,13 @@
 
 IffyDOS is an independently written C64 KERNAL and read-only 1541 drive ROM for faster PRG loads over the standard Commodore serial cable. Install the two ROMs in an X64 IDE or VICE session and type `!PAIR 8` to enable fast reads. A companion RAM utility adds DOS commands and a fast LOAD hook to a machine running stock BASIC V2.
 
-The current private development package is **0.2.0-dev.1**. It contains the firmware measured in the 0.2 benchmark. Physical Commodore 64 Ultimate (C64U) qualification is pending.
+The current private standalone package is **0.2.0-dev.2**. The stock-based X64 IDE patch kit is **0.2.0-dev**. Physical Commodore 64 Ultimate (C64U) qualification is pending.
 
 For X64 IDE, the distribution plan keeps the stock ROMs in its VICE fork and adds an **IffyDOS patch kit**. Stock is the default. Checking **Use IffyDOS** will generate the patched KERNAL and 1541-II images in the user's cache and reuse the installed BASIC and character ROMs directly. The selection takes effect on a fresh boot. The patcher is ready for testing. The IDE checkbox is planned for after compatibility qualification. [Build the kit and integrate the checkbox](PATCHING.md)
 
-The stock-based patch loaded 177 blocks in **11.77 seconds** (median of 20 NTSC runs in X64 IDE's native VICE). Every run verified all 44,956 bytes with zero retries. A separate test saved a BASIC program with stock DOS, then booted IffyDOS and fast-loaded the saved program. [Stock-based measurements and ROM hashes](evidence/stock-patch.json)
+At the stock BASIC `READY.` prompt, press **F1** for the directory, **F3** to enter a BASIC filename, **F5** to load and run it, or **F7** to load machine code. Normal `LOAD"GAME",8,1` uses the public KERNAL LOAD vector. The paired welcome identifies Commodore BASIC V2, shows the available BASIC memory and uses a black border. [Prompt commands](PATCHING.md#at-the-c64)
+
+With the BASIC shortcuts enabled, the 0.2 patch kit loaded 177 blocks in **12.94 seconds** (median of 20 NTSC runs in X64 IDE's native VICE). Every run verified all 44,956 bytes with zero retries. The published JiffyDOS result on a physical NTSC C64 and 1541-II is **12.0 seconds**, a **7.8%** difference. The earlier 0.1 patch kit measured 11.77 seconds. [Current prompt and timing checks](evidence/basic-prompt.json) · [Earlier stock-based measurements](evidence/stock-patch.json) · [Published hardware benchmark](https://www.obliterator918.com/dtb/)
 
 ## Clean-room disclaimer
 
@@ -22,7 +24,7 @@ Use Python 3.10 or later and the `ca65` assembler and `ld65` linker from cc65. P
 git clone https://github.com/mmethodz/IffyDOS.git
 cd IffyDOS
 python tools/build.py
-python tools/verify.py dist/iffydos-0.2.0-dev.1.zip
+python tools/verify.py dist/iffydos-0.2.0-dev.2.zip
 ```
 
 The clone requires an account with access to the private repository. The build writes the ZIP and its unpacked files to `dist/`. The verifier checks the 19 artifacts, their sizes and hashes, the regional ROM pairs, the setup guide, the notice and the license. The preset and artifact metadata are in `dist/manifest.json`.
@@ -83,6 +85,8 @@ The C64 firmware is in [src/kernal](src/kernal), the drive firmware in [src/driv
 
 ## License
 
-The original IffyDOS source, firmware, generated ROMs, utilities, documentation and test media use the **PolyForm Noncommercial License 1.0.0** (`PolyForm-Noncommercial-1.0.0`). It permits use and modification for non-commercial purposes and permits distribution under its terms. Give recipients the license text or its URL and the required notices. Commercial use outside the grant requires separate permission from the rights holders.
+Copyright Siteledger Solutions, 2026
 
-IffyDOS is an independent project. Commodore and JiffyDOS names identify the platforms and products discussed. The IffyDOS license covers the project's own materials. [License](LICENSE) · [Required notices](NOTICE.txt) · [Official license text](https://polyformproject.org/licenses/noncommercial/1.0.0)
+IffyDOS is source-available for noncommercial use, modification and distribution. The **IffyDOS Noncommercial License 1.0** reserves distribution with X64 IDE exclusively to **Siteledger Solutions Oy**, including paid IDE bundles. Contributors retain copyright and explicitly grant the bundle right. Earlier versions retain the terms issued with them. [License](LICENSE) · [Contributor acceptance](CONTRIBUTING.md)
+
+Commodore BASIC and the other stock ROMs retain their original copyrights. The patch kit uses the installed BASIC ROM byte for byte. The Siteledger notice covers original IffyDOS materials. [Required notices](NOTICE.txt)

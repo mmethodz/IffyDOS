@@ -69,7 +69,7 @@ advance:
     inc read_command+4
     inc destination+2
     lda destination+2
-    cmp #$ce
+    cmp #$cf
     bne next
     lda crc
     cmp #<RESIDENT_CRC

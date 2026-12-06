@@ -9,6 +9,7 @@ from keymaps import PROFILES
 
 # SHA-256 of the publisher's plain text, with LF line endings.
 POLYFORM_SHA256="ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8"
+IFFYDOS_LICENSE_SHA256="70ea18687bf80cbf5614d81c2ee3c5a13fe05248df0e302918f03750a75f166d"
 
 
 def verify(filename):
@@ -36,10 +37,11 @@ def verify(filename):
                 raise ValueError("unexpected license in a historical unlicensed bundle")
         else:
             license_info=manifest.get("license",{})
+            issued=("PolyForm-Noncommercial-1.0.0", POLYFORM_SHA256) if manifest["version"]=="0.2.0-dev.1" else (
+                "LicenseRef-IffyDOS-Noncommercial-1.0", IFFYDOS_LICENSE_SHA256)
             if (not isinstance(license_info,dict) or manifest.get("licenseStatus")!="licensed" or
-                license_info.get("spdxId")!="PolyForm-Noncommercial-1.0.0" or
-                license_info.get("sha256")!=POLYFORM_SHA256):
-                raise ValueError("invalid PolyForm Noncommercial license metadata")
+                (license_info.get("spdxId"),license_info.get("sha256"))!=issued):
+                raise ValueError("invalid license metadata for this release")
             documents["license"]="LICENSE"
         if set(names)!=set(expected)|{"manifest.json"}|set(documents.values()):
             raise ValueError("unexpected archive members")

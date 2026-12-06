@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build import ROOT, digest, locate
 from gcr import tables
-from patch_roms import KIT_VERSION, recipe
+from patch_roms import KIT_VERSION, SPANS, recipe
 
 
 def build_kit(output, work, cc65_bin=None):
@@ -36,11 +36,11 @@ def build_kit(output, work, cc65_bin=None):
     receiver = assemble("resident", "src/patch/resident.s")
     boot = assemble("patchboot", "src/patch/boot.s",
                     [f"RESIDENT_CRC={binascii.crc_hqx(receiver, 0xffff)}"])
-    if tuple(map(len, (spans, peer, receiver, boot))) != (95, 0x3000, 0xe00, 0xc0):
+    if tuple(map(len, (spans, peer, receiver, boot))) != (sum(n for _, n in SPANS), 0x3000, 0xf00, 0xc0):
         raise ValueError("Assembled patch does not fit the C64 and 1541-II memory layout")
     bank = bytearray(b"\xff" * 0x4000)
     bank[:0x3000] = peer
-    bank[0x3000:0x3e00] = receiver
+    bank[0x3000:0x3f00] = receiver
     bank[0x3f00:0x3fc0] = boot
     members = {"kernal-spans.bin": spans, "1541ii-expansion.bin": bytes(bank)}
     manifest = {"format": 1, "version": KIT_VERSION, "recipe": recipe(), "members": {

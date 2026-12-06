@@ -12,7 +12,7 @@ Plan 0.2, 6 December 2026. The sections below describe the release target and it
 
 **Keyboard choice.** Plan for Scandic (Finnish/Swedish, Danish and Norwegian), German, Polish, French (France), US English and UK English. The first national keyboard reference is the Finnish C64C with Å, Ä and Ö. Each layout covers typing on the physical machine as well as typing from a PC in X64 IDE. [Regional C64 keyboards](#regional-c64-keyboards)
 
-**Licensing and access.** The original IffyDOS project materials use the PolyForm Noncommercial License 1.0.0. The private development repository holds the source. The owner decides when to make a public release. The C64 or emulator supplies its own lawfully usable BASIC ROM. A regional profile can use a compatible installed character set or an original IffyDOS character ROM. [License](../LICENSE) · [Required notices](../NOTICE.txt)
+**Licensing and access.** The original IffyDOS project materials use the IffyDOS Noncommercial License 1.0 with the X64 IDE bundle right reserved to Siteledger Solutions Oy. The private development repository holds the source. The owner decides when to make a public release. The C64 or emulator supplies its own lawfully usable BASIC ROM. A regional profile can use a compatible installed character set or an original IffyDOS character ROM. [License](../LICENSE) · [Required notices](../NOTICE.txt)
 
 | Boundary | Governing rule |
 | --- | --- |
@@ -290,7 +290,7 @@ These are reversible engineering choices or pending owner decisions. Treat all p
 | A09 | Wire timing, KERNAL/drive slot names, volatile host activation, drive-mode mapping, reset/reboot effects, active-ROM identification, file-transfer routes and internal bus observability are open **per C64U board and firmware build**. No mapping between product 1.x and upstream 3.x version numbers is assumed. | Hardware lead records config enumeration, boot identity, logic captures and restore/persistence tests at S7. Unsupported routes stay staging-only. |
 | A10 | An owner can make a C64U and disposable media available for qualification. Access to a classic C64, physical drives, logic analyzer and more than one board revision is unconfirmed. | Qualification lead records hardware actually used. Lack of access keeps the corresponding claim pending while emulator work proceeds. |
 | A11 | Twenty repeat runs, the 16 KiB and fragmented fixtures, and a 2× median end-to-end target give a meaningful first comparison. These are proposed acceptance thresholds. | Owner and test lead freeze fixture seed, host/drive settings, warm/cold procedure, performance and jitter limits before the S5 benchmark. Report misses. |
-| A12 | The owner requested a non-commercial license. Original sources, ROMs and accompanying project materials use PolyForm Noncommercial 1.0.0. The development repository is private on GitHub. | A commercial integration outside the license grant needs separate permission. The owner controls any future public release and selection of a signing authority. [License terms][polyform] |
+| A12 | The owner requested a non-commercial license. Original sources, ROMs and accompanying project materials use the IffyDOS Noncommercial License 1.0. The development repository is private on GitHub. | The reserved grant covers free and paid X64 IDE bundles. Contributors expressly accept it. Older licenses continue to apply to earlier grants. The owner controls any future public release and selection of a signing authority. [License and bundle right](../LICENSE) |
 | A13 | Finnish and Swedish can share the original guest map, and US and UK English can share the standard guest map. Danish and Norwegian can share glyphs while retaining their keyboard assignments. Polish Programmers and classic French AZERTY are the initial PC conventions. | The keyboard maintainer checks regional evidence at S0 and V17–V19. Split any alias whose observed behavior differs. Historical Norwegian C64 placement, secondary legends and C64U regional character-set selection remain open. |
 
 Primary platform references were checked on 6 December 2026. A release must cite the source revision and effective hardware/software build for any platform-dependent claim it carries forward.
@@ -315,7 +315,6 @@ Primary platform references were checked on 6 December 2026. A release must cite
 [rest]: https://1541u-documentation.readthedocs.io/en/master/api/api_calls.html
 [ca65]: https://cc65.github.io/doc/ca65.html
 [ld65]: https://cc65.github.io/doc/ld65.html
-[polyform]: https://polyformproject.org/licenses/noncommercial/1.0.0
 [fic64c]: https://commons.wikimedia.org/wiki/File:Commodore_64C_Tietokonemuseo.JPG
 [finswe]: https://sourceforge.net/p/vice-emu/patches/344/
 [dkc64]: https://breadbox64.com/c64-hardware/commodore-64/assy-250407-rev-b/

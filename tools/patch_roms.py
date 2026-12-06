@@ -7,7 +7,7 @@ import sys
 import tempfile
 from zipfile import BadZipFile, ZipFile
 
-KIT_VERSION = "0.1.0-dev"
+KIT_VERSION = "0.2.0-dev"
 ROM_PATHS = {
     "KernalName": "C64/kernal-901227-03.bin", "BasicName": "C64/basic-901226-01.bin",
     "ChargenName": "C64/chargen-901225-01.bin", "DosName1541ii": "DRIVES/dos1541ii-251968-03.bin",
@@ -16,8 +16,8 @@ BASES = {
     "KernalName": "83c60d47047d7beab8e5b7bf6f67f80daa088b7a6a27de0d7e016f6484042721",
     "DosName1541ii": "326c289c38753323d7e8167897447cf61ef35189d82eb8d75210ece949adda7c",
 }
-# The revision-3 BASIC greeting strings and the documented 28-byte spare area.
-SPANS = ((0x460, 19), (0x479, 48), (0x4b7, 28))
+# Revision-3 welcome title, documented spare area, and VIC-II border default.
+SPANS = ((0x473, 54), (0x4b7, 28), (0xcd9, 1))
 SIZES = {"KernalName": 8192, "BasicName": 8192, "ChargenName": 4096, "DosName1541ii": 16384}
 ROM_FLAGS = {"KernalName": "-kernal", "BasicName": "-basic", "ChargenName": "-chargen",
              "DosName1541ii": "-dos1541II"}

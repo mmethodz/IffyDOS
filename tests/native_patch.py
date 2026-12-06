@@ -11,16 +11,19 @@ import threading
 
 from native import ROOT, Resident
 from patch_roms import select_roms
+from prompt_cases import check_prompt, prompt_disk
 
 
 @contextmanager
-def session(vice, data, work, choice, ntsc, disk=None):
+def session(vice, data, work, choice, ntsc, disk=None, stock_drive=False, second_disk=None):
     args = [str(vice.resolve()), "-no-redirect-streams", "-default", "-sounddev", "web", "-warp",
             "-directory", str(data.resolve()), "-logfile", str(work/"vice.log"),
             "-model", "ntsc" if ntsc else "pal", "-drive8type", "1542", "-drive8truedrive",
             "+trapdevice8", *choice["viceArguments"]]
     if disk:
         args.extend(["-8", str(disk)])
+    if second_disk:
+        args.extend(["-drive9type", "1542", "-drive9truedrive", "+trapdevice9", "-9", str(second_disk)])
     env = dict(os.environ, X64_NATIVE_PIPE="1", APPDATA=str(work), XDG_CONFIG_HOME=str(work))
     with subprocess.Popen(args, cwd=work, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as proc:
@@ -32,9 +35,12 @@ def session(vice, data, work, choice, ntsc, disk=None):
             if choice["mode"] == "standard":
                 c64.until(lambda: "READY." in c64.screen())
                 assert "COMMODORE 64 BASIC V2" in c64.screen() and "IFFYDOS" not in c64.screen()
-            else:
+            elif stock_drive:
                 c64.until(lambda: "SYS58551" in c64.screen() and c64.screen().rstrip(" @").endswith("READY."), 50)
-                assert "IFFYDOS" in c64.screen() and "38911" in c64.screen()
+            else:
+                c64.until(lambda: "IFFYDOS PEER" in c64.screen() and c64.screen().rstrip(" @").endswith("READY."), 50)
+                assert "**** COMMODORE 64 BASIC V2 ****" in c64.screen()
+                assert "64K RAM SYSTEM  38911 BASIC BYTES FREE" in c64.screen()
             yield c64
             c64.call(15)        # close the emulator and flush the scratch disk
         finally:
@@ -44,12 +50,18 @@ def session(vice, data, work, choice, ntsc, disk=None):
             proc.wait(timeout=5)
 
 
-def exercise(vice, data, kit, ntsc=False, stock_drive=False, standard=False, reactivate=False, no_disk=False):
+def exercise(vice, data, kit, ntsc=False, stock_drive=False, standard=False, reactivate=False, no_disk=False, prompt=False):
     with tempfile.TemporaryDirectory(prefix="iffydos-patch-test-") as tmp:
         work = Path(tmp)
         cache = work/"user-cache"
         disk = work/"scratch.d64"
-        shutil.copyfile(ROOT/"dist/iffydos-benchmark.d64", disk)
+        second_disk = None
+        if prompt:
+            disk.write_bytes(prompt_disk())
+            second_disk = work/"second.d64"
+            second_disk.write_bytes(prompt_disk(b"SECOND DRIVE"))
+        else:
+            shutil.copyfile(ROOT/"dist/iffydos-benchmark.d64", disk)
         stock = select_roms("standard", data)
         if standard:
             with session(vice, data, work, stock, ntsc, disk) as c64:
@@ -60,7 +72,7 @@ def exercise(vice, data, kit, ntsc=False, stock_drive=False, standard=False, rea
         if stock_drive:
             args = active["viceArguments"]
             args[args.index("-dos1541II")+1] = stock["resources"]["DosName1541ii"]
-        with session(vice, data, work, active, ntsc, None if no_disk else disk) as c64:
+        with session(vice, data, work, active, ntsc, None if no_disk else disk, stock_drive, second_disk) as c64:
             if stock_drive:
                 assert "IFFYDOS PEER" not in c64.screen()
                 c64.run('LOAD"BENCH",8,1')
@@ -70,6 +82,8 @@ def exercise(vice, data, kit, ntsc=False, stock_drive=False, standard=False, rea
             assert 0xc000 <= int.from_bytes(c64.ram(0x330, 2), "little") < 0xce00
             if no_disk:
                 return {"pairedWithoutDisk": "passed"}
+            if prompt:
+                return check_prompt(c64)
             c64.run('LOAD"BENCH",8,1')
             c64.run("SYS3075", 75)
             record = c64.ram(0xf00, 9)
@@ -108,4 +122,5 @@ if __name__ == "__main__":
     mode.add_argument("--stock-drive", action="store_true")
     mode.add_argument("--standard", action="store_true")
     mode.add_argument("--no-disk", action="store_true")
+    mode.add_argument("--prompt", action="store_true", help="test BASIC shortcuts, function keys and boot colors")
     print(json.dumps(exercise(**vars(parser.parse_args()))))

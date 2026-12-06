@@ -23,6 +23,21 @@ shell:
     lda #0
     sta sh_have
     say greeting
+.ifndef WEDGE
+    lda top
+    sec
+    sbc bottom
+    sta sh_number
+    lda top+1
+    sbc bottom+1
+    sta sh_number+1
+    lda sh_number
+    bne :+
+    dec sh_number+1
+:   dec sh_number
+    jsr print_number
+    say free_msg
+.endif
 shell_next:
     lda sh_default
     sta sh_device
@@ -672,7 +687,12 @@ shell_exit:
     rts
 .endif
 dirfile: .byte "$"
+.ifdef WEDGE
 greeting: .byte 13,"IFFYDOS 0.2  -  HELP FOR COMMANDS",13,0
+.else
+greeting: .byte 13,"         **** IFFYDOS 0.2 ****",13,13," 64K RAM SYSTEM  ",0
+free_msg: .byte " BYTES FREE",13,13," HELP FOR COMMANDS",13,0
+.endif
 ready: .byte 13,"READY.",13,0
 diskerror: .byte "?DISK ERROR",13,0
 syntax_msg: .byte "?SYNTAX",13,0
@@ -683,7 +703,7 @@ helptext: .byte "LOAD  VERIFY  SAVE  SYS  PRINT  ABOUT",13,"!DIR  !STATUS  !DOS 
 helptext: .byte "LOAD VERIFY SAVE SYS PRINT ABOUT",13,"!DIR !STATUS !DOS !PAIR !VISIBLE !OFF",13
 .endif
     .byte "@$  @  @#8  /FILENAME  %FILENAME",13,0
-abouttext: .byte "NO JIFFYDOS ROM WAS DISASSEMBLED.",13,"IFFYDOS WAS WRITTEN FROM SCRATCH.",13,"PUBLICLY AVAILABLE DOCUMENTATION",13,"WAS THE SOLE TECHNICAL REFERENCE.",13,0
+abouttext: .byte "COPYRIGHT SITELEDGER SOLUTIONS, 2026",13,"NO JIFFYDOS ROM WAS DISASSEMBLED.",13,"WRITTEN FROM SCRATCH.",13,"PUBLICLY AVAILABLE DOCUMENTATION",13,"WAS THE SOLE TECHNICAL REFERENCE.",13,0
 absent_msg: .byte "?DEVICE NOT PRESENT",13,0
 paired_msg: .byte "IFFYDOS PEER",13,0
 ordinary_msg: .byte "STANDARD IEC",13,0

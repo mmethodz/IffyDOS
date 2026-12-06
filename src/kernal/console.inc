@@ -7,8 +7,8 @@ console_init:
     sta $d018
     lda #0
     sta $d015
-    lda #6
     sta $d020
+    lda #6
     sta $d021
     lda #14
     sta ink

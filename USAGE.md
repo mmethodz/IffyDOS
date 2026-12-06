@@ -1,8 +1,10 @@
 # Trying IffyDOS 0.2
 
-IffyDOS is a development build for an emulated C64 and 1541. Its C64 ROM boots into the IffyDOS command prompt. To use Commodore BASIC V2, keep your existing C64 KERNAL and use the RAM utility on the supplied disk.
+IffyDOS is a development build for an emulated C64 and 1541. Its C64 ROM boots into the IffyDOS command prompt. For Commodore BASIC V2, use the stock-based X64 IDE patch kit or the RAM utility on the supplied disk. The patch kit adds F1 directory browsing and LOAD shortcuts directly to the BASIC prompt. [Stock-based patch guide in the source checkout](https://github.com/mmethodz/IffyDOS/blob/main/PATCHING.md)
 
-No JiffyDOS ROM was disassembled, inspected, copied, or used to build IffyDOS. IffyDOS was written from scratch using publicly available documentation as its sole technical reference. Version 0.2 draws on the staging and validation described in the original Web64/X64 hardware loader documentation. On the same 177-block image in X64 IDE's NTSC 1541-II, the median paired LOAD fell from 88.94 seconds in 0.1 to 11.93 seconds in 0.2. Type `ABOUT` for the on-machine provenance summary. The full disclaimer and the PolyForm Noncommercial 1.0.0 license accompany the ROMs. [Packaged notice](NOTICE.txt) · [License](LICENSE)
+No JiffyDOS ROM was disassembled, inspected, copied, or used to build IffyDOS. IffyDOS was written from scratch using publicly available documentation as its sole technical reference. Version 0.2 draws on the staging and validation described in the original Web64/X64 hardware loader documentation. On the same 177-block image in X64 IDE's NTSC 1541-II, the median paired LOAD fell from 88.94 seconds in 0.1 to 11.93 seconds in 0.2. Type `ABOUT` for the on-machine provenance summary. The full disclaimer and the IffyDOS Noncommercial License 1.0 accompany the ROMs. [Packaged notice](NOTICE.txt) · [License](LICENSE)
+
+Copyright Siteledger Solutions, 2026 applies to IffyDOS. Commodore BASIC retains its original copyright.
 
 ## Start the paired ROMs
 

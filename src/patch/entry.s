@@ -1,38 +1,31 @@
-; Only the ordinary sign-on text and the revision-3 spare area are used.
-; All C64 calls go through Commodore's documented KERNAL jump table.
+; Cold startup keeps the stock BASIC free-memory text. This short entry
+; fetches only the original expansion bootstrap through the stock command channel.
 .setcpu "6502"
-.segment "FOOT"
-.org $e460
-    .byte " FREE",0
-command: .byte "M-R",$00,$bf,$c0
-cleanup:
-    jsr $ffcc
-    lda #15
-    bne close
 .segment "TITLE"
-.org $e479
+.org $e473
     .byte "IFFYDOS",13,0
+command: .byte "M-R",$00,$bf,$c0
 channel:
     ldx #15
     jsr $ffc6
     bcs cleanup
-    ldy #0
+    ldy #$40
 @read:
     jsr $ffcf
-    cpy #6
+    cpy #$46
     bcs @store
-    cmp command,y
+    cmp command-$40,y
     bne cleanup
 @store:
-    sta $033c,y
+    sta $02fc,y              ; $033c .. $03fb
     iny
-    cpy #$c0
-    beq @ready
-    lda $90
+    beq ready_stage
+    ldx $90
     beq @read
-    bne cleanup
-@ready:
-    jmp $0342
+cleanup:
+    jsr $ffcc
+    lda #15
+    jmp $ffc3
 .segment "ENTRY"
 .org $e4b7
 activate:
@@ -47,5 +40,7 @@ activate:
     jsr $ffc0
     bcc channel
     rts
-close:
-    jmp $ffc3
+ready_stage:
+    jmp $0342
+.segment "BORDER"
+    .byte 0                  ; VIC-II $D020 cold-start color

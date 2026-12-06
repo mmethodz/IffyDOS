@@ -4,9 +4,9 @@ accept_name:
     jeq @cmd
     lda action
     cmp #$f0
-    bne @readonly
+    jne @readonly
     lda rxoverflow
-    bne @invalid
+    jne @invalid
     lda cur_sa
     cmp #14
     bne @disk
@@ -43,8 +43,13 @@ accept_name:
     lda rxname,x
     cmp #','
     beq @suffix
+.ifdef STOCK_PATCH
+    cpy #19
+    bcs @invalid
+.else
     cpy #16
     beq @invalid
+.endif
     sta filename,y
     iny
     inx
@@ -62,6 +67,14 @@ accept_name:
     jmp @suffix
 @end:
     sty fname_len
+.ifdef STOCK_PATCH
+    cpy #17
+    bcc :+
+    lda filename
+    cmp #'$'
+    bne @invalid
+:
+.endif
     cpy #0
     beq @invalid
     lda #1
@@ -80,6 +93,36 @@ accept_name:
     sta statusid
     rts
 @cmd:
+.ifdef STOCK_PATCH
+    lda rxlen
+    cmp #5
+    bne @help
+    ldx #4
+@about:
+    lda rxname,x
+    cmp about_command,x
+    bne @writes
+    dex
+    bpl @about
+    lda #8
+    bne @error
+@help:
+    cmp #1
+    bne @writes
+    lda rxname
+    cmp #'?'
+    bne @writes
+    lda #7
+    bne @error
+@writes:
+    ldx #4
+@mutating:
+    lda rxname
+    cmp write_commands,x
+    beq @readonly
+    dex
+    bpl @mutating
+.endif
     lda rxlen
     cmp #1
     bne @invalid
@@ -94,6 +137,10 @@ accept_name:
     lda #$ff
     sta active
     rts
+.ifdef STOCK_PATCH
+write_commands: .byte "SRCNV"
+about_command: .byte "ABOUT"
+.endif
 status_text:
     ldx statusid
     lda statuslo,x
@@ -111,7 +158,15 @@ status_text:
 @done:
     rts
 statuslo: .lobytes msgok,msgboot,msgnofile,msgprotect,msgsyntax,msgbusy,msgread
+.ifdef STOCK_PATCH
+    .lobytes msghelp,msgabout
+.endif
 statushi: .hibytes msgok,msgboot,msgnofile,msgprotect,msgsyntax,msgbusy,msgread
+.ifdef STOCK_PATCH
+    .hibytes msghelp,msgabout
+msghelp: .byte "F1 DIR  F3 LOAD  F5 LOAD/RUN  F7 ML",13
+msgabout: .byte "COPYRIGHT SITELEDGER SOLUTIONS, 2026",13
+.endif
 msgok: .byte "00,OK,00,00",13
 msgboot: .byte "73,IFFYDOS 1541 0.2,00,00",13
 msgnofile: .byte "62,FILE NOT FOUND,00,00",13
@@ -166,6 +221,34 @@ prepare_stream:
     sec
     rts
 @listing:
+.ifdef STOCK_PATCH
+    ; Normalize $, $:pattern and $0:pattern before filtering each entry.
+    ldx #1
+    cpx fname_len
+    beq @pattern
+    lda filename,x
+    cmp #'0'
+    bne :+
+    inx
+:   cpx fname_len
+    beq @pattern
+    lda filename,x
+    cmp #':'
+    bne @pattern
+    inx
+@pattern:
+    ldy #0
+@character:
+    cpx fname_len
+    beq @pattern_done
+    lda filename,x
+    sta filename,y
+    iny
+    inx
+    bne @character
+@pattern_done:
+    sty fname_len
+.endif
     lda #0
     sta free_blocks
     sta free_blocks+1
@@ -380,6 +463,14 @@ next_dir_byte:
     and #7
     beq @skip
     sta dtype
+.ifdef STOCK_PATCH
+    lda fname_len
+    beq :+
+    jsr match_name
+    bcs @skip
+    ldx dirslot
+:
+.endif
     lda decoded+31,x
     sta linebuf+2
     lda decoded+32,x

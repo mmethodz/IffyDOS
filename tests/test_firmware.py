@@ -78,7 +78,7 @@ class FirmwareTests(unittest.TestCase):
             terms=z.read("LICENSE")
             self.assertEqual(terms,(ROOT/"LICENSE").read_text(encoding="utf-8").encode("utf-8"))
             self.assertEqual(manifest["licenseStatus"],"licensed")
-            self.assertEqual(manifest["license"],{"path":"LICENSE","spdxId":"PolyForm-Noncommercial-1.0.0",
+            self.assertEqual(manifest["license"],{"path":"LICENSE","spdxId":"LicenseRef-IffyDOS-Noncommercial-1.0",
                                                   "sha256":hashlib.sha256(terms).hexdigest()})
             self.assertEqual(hashlib.sha256(z.read("USAGE.md")).hexdigest(),manifest["quickStart"]["sha256"])
             notice=z.read("NOTICE.txt")

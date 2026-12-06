@@ -6,7 +6,32 @@ crc_init:
     sta crc_hi
     rts
 crc_byte:
-.ifdef WEDGE
+.if .defined(PROMPT_CRC)
+    sty crc_keep_y
+    jsr crc_indexed
+    ldy crc_keep_y
+    rts
+crc_keep_y: .byte 0
+crc_indexed:
+    eor crc_hi
+    tay
+    and #15
+    tax
+    tya
+    lsr
+    lsr
+    lsr
+    lsr
+    tay
+    lda crc_lo
+    eor crc_low_hi,x
+    eor crc_high_hi,y
+    sta crc_hi
+    lda crc_low_lo,x
+    eor crc_high_lo,y
+    sta crc_lo
+    rts
+.elseif .defined(WEDGE)
     ; The stock-BASIC utility shares one 4 KiB RAM window with its workspace.
     eor crc_hi
     sta crc_hi
@@ -39,9 +64,14 @@ crc_nibble:
     sta crc_lo
     rts
 .endif
-.macro crc_table high
+.macro crc_table high, upper_nibble
     .local value
-.ifdef WEDGE
+.if .defined(PROMPT_CRC)
+    .local tc_count,tc_shift,tc_steps
+    tc_count=16
+    tc_shift=8+4*upper_nibble
+    tc_steps=8
+.elseif .defined(WEDGE)
     .local tc_count,tc_shift,tc_steps
     tc_count=16
     tc_shift=12
@@ -68,5 +98,12 @@ crc_nibble:
         .endif
     .endrepeat
 .endmacro
-crc_table_lo: crc_table 0
-crc_table_hi: crc_table 1
+.ifdef PROMPT_CRC
+crc_low_lo:  crc_table 0,0
+crc_low_hi:  crc_table 1,0
+crc_high_lo: crc_table 0,1
+crc_high_hi: crc_table 1,1
+.else
+crc_table_lo: crc_table 0,0
+crc_table_hi: crc_table 1,0
+.endif

@@ -104,6 +104,19 @@ attention:
     lda #$12              ; track ATN with ATNA, acknowledge with DATA
     sta outbits
     sta port
+.ifdef STOCK_PATCH
+    ; ATN can arrive while CLK still shows idle. Keep DATA acknowledged
+    ; until the talker's first low clock, so its ready signal is not bit 0.
+    ; If we entered after that edge, the talker is already waiting for DATA.
+    ldx #48
+@first_clock:
+    lda port
+    bpl idle
+    and #4
+    bne attention_command
+    dex
+    bne @first_clock
+.endif
 attention_command:
     jsr receive
     sta wirevalue
@@ -160,6 +173,25 @@ attention_address:
     and #31
     cmp driveunit
     beq attention_command
+.ifdef STOCK_PATCH
+    ; All drives acknowledge ATN. Only the addressed drive may acknowledge
+    ; its secondary address or take the bus during the subsequent data phase.
+    lda #0
+    sta role
+@acked:
+    bit port
+    bpl @released
+    lda port
+    and #4
+    bne @acked
+    lda #$10
+    sta port
+@passive:
+    bit port
+    bmi @passive
+@released:
+    jmp idle
+.endif
 attention_unaddress:
     lda #0
     sta role
@@ -300,6 +332,12 @@ receive:
     sta wireeoi
     drive_wait 4,0       ; talker releases CLK, listener signals ready
     drive_clear 2
+.ifdef STOCK_PATCH
+    ; Under ATN the other drives also handshake. Their hold-off can exceed
+    ; 200 us. EOI marks the final data byte after the address phase.
+    bit phase
+    bmi receive_wait_clock
+.endif
     ldx #12
 receive_eoi:
     validate_phase
@@ -312,6 +350,7 @@ receive_eoi:
     jsr delay_80
     drive_clear 2
     inc wireeoi
+receive_wait_clock:
     drive_wait 4,1
 receive_begin:
     lda #8
@@ -321,19 +360,32 @@ receive_bit:
     ldx #0
 receive_rise:
     lda port
+.ifdef STOCK_PATCH
+    eor phase
+    bmi receive_phase_changed
+    lsr                  ; save DATA from the same VIA sample as the CLK edge
+    and #2
+.else
     and #4
+.endif
     beq receive_sample
     dex
     bne receive_rise
     validate_phase
     jmp idle
 receive_sample:
+.ifndef STOCK_PATCH
     lda port
     lsr
+.endif
     ror wirevalue
     ldx #0
 receive_fall:
     lda port
+.ifdef STOCK_PATCH
+    eor phase
+    bmi receive_phase_changed
+.endif
     and #4
     bne receive_nextbit
     dex
@@ -347,6 +399,10 @@ receive_nextbit:
     lda wirevalue
     eor #$ff
     rts
+.ifdef STOCK_PATCH
+receive_phase_changed:
+    jmp phase_change
+.endif
 transmit:
     sta wirevalue
     drive_clear $0a

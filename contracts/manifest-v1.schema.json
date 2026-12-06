@@ -14,7 +14,7 @@
     "license": {
       "$ref": "#/$defs/document",
       "required": ["spdxId"],
-      "properties": {"spdxId": {"const": "PolyForm-Noncommercial-1.0.0"}, "path": {"const": "LICENSE"}}
+      "properties": {"spdxId": {"enum": ["LicenseRef-IffyDOS-Noncommercial-1.0","PolyForm-Noncommercial-1.0.0"]}, "path": {"const": "LICENSE"}}
     },
     "cleanRoomNotice": {"$ref": "#/$defs/document"},
     "quickStart": {"$ref": "#/$defs/document"},

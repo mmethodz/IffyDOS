@@ -65,8 +65,9 @@ class Resident:
 
     def type(self,text):
         for c in text+"\r":
-            shift=c in ('"','!','$','#','%')
-            code={'"':'2','!':'1','$':'4','#':'3','%':'5','\r':'RETURN',' ':'SPACE'}.get(c,c)
+            shifted={'"':'2','!':'1','$':'4','#':'3','%':'5','?':'/',"'":'7'}
+            shift=c in shifted
+            code=shifted.get(c,{'\r':'RETURN',' ':'SPACE'}.get(c,c))
             if shift:
                 self.key("SHIFT_LEFT",1)
             self.key(code,1,code.lower())

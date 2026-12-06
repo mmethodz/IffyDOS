@@ -1,6 +1,6 @@
 IffyDOS clean-room disclaimer and license notices
 
-Required Notice: Copyright 2026 IffyDOS contributors.
+Required Notice: Copyright Siteledger Solutions, 2026
 Required Notice: No JiffyDOS ROM was disassembled, inspected, copied, or used to build IffyDOS.
 Required Notice: IffyDOS was written from scratch using publicly available documentation as its sole technical reference.
 
@@ -17,11 +17,12 @@ The benchmark method and raw results are in evidence/benchmark.md in the
 source repository.
 
 The original IffyDOS software and accompanying project materials use the
-PolyForm Noncommercial License 1.0.0 (SPDX: PolyForm-Noncommercial-1.0.0).
-The full terms are in LICENSE and at
-https://polyformproject.org/licenses/noncommercial/1.0.0
+IffyDOS Noncommercial License 1.0. Siteledger Solutions Oy holds the
+reserved X64 IDE bundle right described in LICENSE. Commodore BASIC and
+the other stock ROMs retain their original copyrights and notices.
 
 IffyDOS is an independent project. Product names identify their respective
 platforms and rights holders. No affiliation with or endorsement by Commodore
-or the JiffyDOS rights holders is implied. The package includes only original
-IffyDOS ROMs.
+or the JiffyDOS rights holders is implied. The standalone firmware bundle
+contains original IffyDOS ROMs. The X64 IDE patch kit contains original
+patch data and applies it to the user's installed ROMs locally.

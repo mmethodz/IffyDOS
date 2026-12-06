@@ -1,0 +1,178 @@
+{
+  "date": "2026-12-06",
+  "patchKitVersion": "0.2.0-dev",
+  "patchKitSha256": "f23a7f237f714169d5640197b803043f11fb3fb14b745bdc44b5d5228017ca9c",
+  "payloadSha256": {
+    "1541ii-expansion.bin": "c8f1003a966b9fb9ae0c5930ab15a4df4a245a0a21c873c2b74efcd73576889d",
+    "kernal-spans.bin": "d9d10d142a7f640e29137021606c6a2efdab9ca5e6296272243105f0d90231cb"
+  },
+  "emulator": {
+    "name": "X64 IDE native VICE x64sc (normal build)",
+    "executableSha256": "c312485f1a86c62e3dc946b8cdbf7fa6dc3960c5029a5d466105b89a20df9efa",
+    "drive": "1541-II, unit 8",
+    "trueDriveEmulation": true,
+    "device8Traps": false
+  },
+  "stockRomSha256": {
+    "KernalName": "83c60d47047d7beab8e5b7bf6f67f80daa088b7a6a27de0d7e016f6484042721",
+    "BasicName": "89878cea0a268734696de11c4bae593eaaa506465d2029d619c0e0cbccdfa62d",
+    "ChargenName": "fd0d53b8480e86163ac98998976c72cc58d5dd8eb824ed7b829774e74213b420",
+    "DosName1541ii": "326c289c38753323d7e8167897447cf61ef35189d82eb8d75210ece949adda7c"
+  },
+  "generatedRomSha256": {
+    "KernalName": "8ddd441cf66636cc326f5f0e03fc386f2e7a72da6dacb33478b6ba2d9c07481b",
+    "DosName1541ii": "7f683c4cca2831fe9ec8dd4839a212cd379be298a46148589fe63fa1b26e323d"
+  },
+  "preservation": {
+    "kernalOverlaySpans": [
+      {
+        "length": 54,
+        "offset": 1139
+      },
+      {
+        "length": 28,
+        "offset": 1207
+      },
+      {
+        "length": 1,
+        "offset": 3289
+      }
+    ],
+    "kernalBytesInSpans": 83,
+    "kernalBytesChanged": 83,
+    "originalDriveBytesPreserved": 16384,
+    "stockRomsSelectedInPlace": [
+      "BasicName",
+      "ChargenName"
+    ]
+  },
+  "benchmark": {
+    "fixture": "iffydos-benchmark.d64",
+    "fixtureSha256": "af44b08ed78412586ca513b8208d015d50c55e443179f77ad2d380388dccd9a1",
+    "prg": "BENCH177",
+    "payloadBytes": 44956,
+    "verifiedFramesPerLoad": 177,
+    "timedOperation": "Guest CIA2 counters bracket KERNAL LOAD ($FFD5). Boot, patching and pairing precede the timer. Byte verification follows it. The screen is temporarily blanked during the foreground load.",
+    "validation": "Every run checked the full 44,956-byte guest memory pattern, end address $BF9C, clear carry and committed frame count.",
+    "timings": {
+      "NTSC": {
+        "sessions": 20,
+        "cpuClockHz": 1022730,
+        "medianSeconds": 12.940364,
+        "minimumSeconds": 12.930584,
+        "maximumSeconds": 12.94502,
+        "totalFrameRetries": 0,
+        "guestCyclesPerLoad": [
+          13227032,
+          13233975,
+          13234508,
+          13234814,
+          13224541,
+          13235876,
+          13225602,
+          13224496,
+          13235671,
+          13225611,
+          13234488,
+          13224499,
+          13236597,
+          13239260,
+          13225683,
+          13236193,
+          13237262,
+          13236499,
+          13225337,
+          13235053
+        ]
+      },
+      "PAL": {
+        "sessions": 3,
+        "cpuClockHz": 985248,
+        "medianSeconds": 12.963386,
+        "minimumSeconds": 12.956677,
+        "maximumSeconds": 12.964576,
+        "totalFrameRetries": 0,
+        "guestCyclesPerLoad": [
+          12772150,
+          12765540,
+          12773323
+        ]
+      }
+    }
+  },
+  "publishedReference": {
+    "platform": "Physical NTSC C64 and 1541-II with JiffyDOS",
+    "seconds": 12.0,
+    "source": "https://www.obliterator918.com/dtb/",
+    "comparisonNotes": "Same payload size. The published test used its own disk layout and timer. IffyDOS measurements above use the X64 IDE emulator.",
+    "maximumTargetSeconds": 13.2,
+    "ntscMedianDifferencePercent": 7.836
+  },
+  "checks": {
+    "stockDriveFallback": {
+      "stockDriveFallback": "passed"
+    },
+    "standardProfile": {
+      "standardProfile": "passed"
+    },
+    "pairedWithoutDisk": {
+      "pairedWithoutDisk": "passed"
+    },
+    "reactivate": {
+      "standard": "PAL",
+      "bytes": 44956,
+      "verifiedFrames": 177,
+      "frameRetries": 0,
+      "cycles": 12761163,
+      "seconds": 12.952234361297867,
+      "stockSaveReloadRunVerifyAndPatchedReload": "passed"
+    },
+    "promptPAL": {
+      "promptCommands": "passed",
+      "physicalFunctionKeys": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "directoryRowLoadAndRun": "passed",
+      "secondaryDevice": 9,
+      "functionKeyToggle": "passed",
+      "programFunctionKeyPetscii": 133,
+      "saveOnAcceleratedDrive": "26,WRITE PROTECT ON",
+      "border": 0,
+      "background": 6
+    },
+    "promptNTSC": {
+      "promptCommands": "passed",
+      "physicalFunctionKeys": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "directoryRowLoadAndRun": "passed",
+      "secondaryDevice": 9,
+      "functionKeyToggle": "passed",
+      "programFunctionKeyPetscii": 133,
+      "saveOnAcceleratedDrive": "26,WRITE PROTECT ON",
+      "border": 0,
+      "background": 6
+    },
+    "ntscConsecutiveCommands": {
+      "unit8": "IffyDOS 1541-II",
+      "unit9": "stock 1541-II",
+      "commands": [
+        "@$",
+        "@",
+        "@?",
+        "@ABOUT"
+      ],
+      "rounds": 12,
+      "expectedResponses": 48,
+      "passed": 48
+    }
+  },
+  "testRunner": "tests/native_patch.py",
+  "reproductionGuide": "PATCHING.md#qualification"
+}
