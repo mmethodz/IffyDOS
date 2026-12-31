@@ -170,7 +170,11 @@ msghelp: .byte "F1 DIR  F3 LOAD  F5 LOAD/RUN  F7 ML",13
 msgabout: .byte "COPYRIGHT SITELEDGER SOLUTIONS, 2026",13
 .endif
 msgok: .byte "00,OK,00,00",13
+.ifdef STOCK_PATCH
+msgboot: .byte "73,IFFYDOS 1541 0.3,00,00",13
+.else
 msgboot: .byte "73,IFFYDOS 1541 0.2,00,00",13
+.endif
 msgnofile: .byte "62,FILE NOT FOUND,00,00",13
 msgprotect: .byte "26,WRITE PROTECT ON,00,00",13
 msgsyntax: .byte "30,SYNTAX ERROR,00,00",13
@@ -202,7 +206,15 @@ prepare_stream:
     lda decoded+3,x
     and #$87
     cmp #$82
+.ifdef STOCK_PATCH
+    beq @check_name
+    cmp #$81                 ; @T may also open a closed SEQ on channel 2
     bne @next
+    lda active
+    cmp #2
+.endif
+    bne @next
+@check_name:
     jsr match_name
     bcs @next
     ldx dirslot
@@ -285,6 +297,45 @@ prepare_stream:
     lda #8
     sta linebuf+1
     ; A nonzero BASIC link, block count and the disk title.
+.ifdef STOCK_PATCH
+    lda #30                  ; bytes in the header line, excluding PRG address
+    jsr dir_link
+    sta linebuf+2
+    stx linebuf+3
+    lda #0
+    sta linebuf+4
+    sta linebuf+5
+    lda #18                  ; reverse-video header, reset by the following CR
+    sta linebuf+6
+    lda #34
+    sta linebuf+7
+    ldx #0
+@title:
+    lda decoded+1+$90,x
+    cmp #$a0
+    bne :+
+    lda #32
+:   sta linebuf+8,x
+    inx
+    cpx #16
+    bne @title
+    lda #34
+    sta linebuf+24
+    lda #32
+    sta linebuf+25
+    sta linebuf+28
+    lda decoded+1+$a2
+    sta linebuf+26
+    lda decoded+1+$a3
+    sta linebuf+27
+    lda decoded+1+$a5
+    sta linebuf+29
+    lda decoded+1+$a6
+    sta linebuf+30
+    lda #0
+    sta linebuf+31
+    lda #32
+.else
     lda #23
     jsr dir_link
     sta linebuf+2
@@ -309,6 +360,7 @@ prepare_stream:
     lda #0
     sta linebuf+24
     lda #25
+.endif
     sta linelen
     lda #$ff
     sta dirslot
@@ -456,27 +508,113 @@ next_dir_byte:
     cmp #$ff
     bne @inspect
     lda dirtrack
+.ifdef STOCK_PATCH
+    jeq @end
+.else
     beq @end
+.endif
     jsr read_directory
     jcs @bad
 @inspect:
     ldx dirslot
     lda decoded+3,x
+.ifndef STOCK_PATCH
     and #7
     beq @skip
+.else
+    jeq @skip
+.endif
     sta dtype
 .ifdef STOCK_PATCH
     lda fname_len
-    beq :+
+    beq @matched
     jsr match_name
-    bcs @skip
+    jcs @skip
     ldx dirslot
-:
+@matched:
 .endif
     lda decoded+31,x
     sta linebuf+2
     lda decoded+32,x
     sta linebuf+3
+.ifdef STOCK_PATCH
+    ; LINPRT prints the block count and one space. Pad small counts so the
+    ; opening quote stays in column four throughout a normal 1541 directory.
+    ldy #4
+    lda linebuf+3
+    bne @quote
+    lda linebuf+2
+    cmp #100
+    bcs @quote
+    pha
+    lda #32
+    sta linebuf,y
+    iny
+    pla
+    cmp #10
+    bcs @quote
+    lda #32
+    sta linebuf,y
+    iny
+@quote:
+    lda #34
+    sta linebuf,y
+    iny
+    lda #16
+    sta wildpos              ; remaining filename cells, including name padding
+@name:
+    lda decoded+6,x
+    cmp #$a0
+    beq @close_quote
+    sta linebuf,y
+    inx
+    iny
+    dec wildpos
+    bne @name
+@close_quote:
+    lda #34
+    sta linebuf,y
+    iny
+    lda #32
+@padding:
+    ldx wildpos
+    beq @flags
+    sta linebuf,y
+    iny
+    dec wildpos
+    bne @padding
+@flags:
+    lda #32
+    bit dtype
+    bmi :+
+    lda #'*'                 ; bit 7 clear denotes an unclosed file
+:   sta linebuf,y
+    iny
+    lda dtype
+    and #7
+    tax
+    lda typ1,x
+    sta linebuf,y
+    lda typ2,x
+    sta linebuf+1,y
+    lda typ3,x
+    sta linebuf+2,y
+    ; The drive's byte-ready signal can set V asynchronously. Test bit 6
+    ; using the accumulator so an ordinary file never gains a spurious '<'.
+    lda dtype
+    and #$40
+    tax
+    lda #32
+    cpx #0
+    beq :+
+    lda #'<'
+:   sta linebuf+3,y
+    lda #0
+    sta linebuf+4,y
+    tya
+    clc
+    adc #5
+.else
     lda #34
     sta linebuf+4
     ldy #0
@@ -506,6 +644,7 @@ next_dir_byte:
     tya
     clc
     adc #11
+.endif
     sta linelen
     jsr dir_link
     sta linebuf

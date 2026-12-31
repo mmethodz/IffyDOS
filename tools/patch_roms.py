@@ -7,7 +7,7 @@ import sys
 import tempfile
 from zipfile import BadZipFile, ZipFile
 
-KIT_VERSION = "0.2.0-dev.2"
+KIT_VERSION = "0.3.0-dev"
 ROM_PATHS = {
     "KernalName": "C64/kernal-901227-03.bin", "BasicName": "C64/basic-901226-01.bin",
     "ChargenName": "C64/chargen-901225-01.bin", "DosName1541ii": "DRIVES/dos1541ii-251968-03.bin",
@@ -16,8 +16,8 @@ BASES = {
     "KernalName": "83c60d47047d7beab8e5b7bf6f67f80daa088b7a6a27de0d7e016f6484042721",
     "DosName1541ii": "326c289c38753323d7e8167897447cf61ef35189d82eb8d75210ece949adda7c",
 }
-# Revision-3 cold-start tail, welcome title, spare area and VIC-II border default.
-SPANS = ((0x39f, 3), (0x473, 57), (0x4b7, 28), (0xcd9, 1))
+# Revision-3 sign-on call, title and spare area. Keep stock VIC-II colors.
+SPANS = ((0x429, 7), (0x473, 57), (0x4b7, 28))
 SIZES = {"KernalName": 8192, "BasicName": 8192, "ChargenName": 4096, "DosName1541ii": 16384}
 ROM_FLAGS = {"KernalName": "-kernal", "BasicName": "-basic", "ChargenName": "-chargen",
              "DosName1541ii": "-dos1541II"}
@@ -77,6 +77,26 @@ def payloads(kit):
     return parts
 
 
+def apply_kernal(base, spans):
+    if len(spans) != sum(n for _, n in SPANS):
+        raise ValueError("Invalid KERNAL patch length")
+    kernal = bytearray(base)
+    cursor = 0
+    for start, count in SPANS:
+        kernal[start:start+count] = spans[cursor:cursor+count]
+        cursor += count
+    return bytes(kernal)
+
+
+def validated_rom(key, path):
+    if path.stat().st_size != SIZES[key]:
+        raise ValueError(f"Unsupported {key} image size: {path.name}")
+    data = path.read_bytes()
+    if key in BASES and sha(data) != BASES[key]:
+        raise ValueError(f"Unsupported {key} SHA-256 for {path.name}; check the stock ROM revision")
+    return data
+
+
 def select_roms(mode, data_dir, cache=None, kit=None, overrides=None):
     if mode not in ("enable", "standard"):
         raise ValueError("Select enable or standard")
@@ -92,21 +112,10 @@ def select_roms(mode, data_dir, cache=None, kit=None, overrides=None):
     cache = Path(cache).resolve()
     if cache.is_relative_to(data_dir):
         raise ValueError("Choose a user cache outside the installed ROM directories")
-    base = {}
-    for key, path in paths.items():
-        if path.stat().st_size != SIZES[key]:
-            raise ValueError(f"Unsupported {key} image size: {path.name}")
-        if key in BASES:
-            base[key] = path.read_bytes()
-            if sha(base[key]) != BASES[key]:
-                raise ValueError(f"Unsupported {key} SHA-256 for {path.name}; check the stock ROM revision")
+    base = {key: validated_rom(key, path) for key, path in paths.items()}
     spans, bank = payloads(kit)
-    kernal = bytearray(base["KernalName"])
-    cursor = 0
-    for start, count in SPANS:
-        kernal[start:start+count] = spans[cursor:cursor+count]
-        cursor += count
-    images = {"iffydos-kernal.bin": bytes(kernal), "iffydos-1541ii.bin": bank + base["DosName1541ii"]}
+    images = {"iffydos-kernal.bin": apply_kernal(base["KernalName"], spans),
+              "iffydos-1541ii.bin": bank + base["DosName1541ii"]}
     hashes = {name: sha(data) for name, data in images.items()}
     # Keep paths short enough for the Windows VICE ROM loader. Validate both
     # full SHA-256 values when opening the set, including on a cache hit.

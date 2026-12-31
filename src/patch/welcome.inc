@@ -1,24 +1,7 @@
-; The stock BASIC memory pointers give the same total at a cold boot even
-; with a different BASIC memory ceiling. Never clear a BASIC program to draw it.
-welcome:
-    lda #<title
-    ldy #>title
-    jsr $ab1e
-    lda $37
-    sec
-    sbc $2b
-    tax
-    lda $38
-    sbc $2c
-    jsr $bdcd
-    lda #<$e460             ; the installed KERNAL supplies its own suffix
-    ldy #>$e460
-    jsr $ab1e               ; BASIC V2 STROUT
-    lda #<after_count
-    ldy #>after_count
-    jmp $ab1e
-.segment "BOOTDATA"          ; used once, before the first sector enters the buffer
-title: .byte 147,13,"    **** COMMODORE 64 BASIC V2 ****",13,13," 64K RAM SYSTEM  ",0
-.segment "TAPE"
-after_count: .byte 13," IFFYDOS PEER   F1 DIRECTORY   @? HELP",13,0
+; Copyright Siteledger Solutions, 2026
+; The KERNAL reads this only once, before the first sector uses the buffer.
+; Two line breaks before each line leave READY on row 5 (counting from zero).
+.segment "BOOTDATA"
+title: .byte 147,13,"    IFFYDOS V0.3 (C)2026 SITELEDGER",13,13," C-64 BASIC V2   ",0
+.assert title = $cec0, lderror, "KERNAL title pointer must match"
 .segment "CODE"

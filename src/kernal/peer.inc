@@ -276,6 +276,18 @@ control_read:
     cmp #$40
     bne @error
     jsr $ffab
+.ifdef PROMPT_CRC
+    lda peer_size
+    sec
+    sbc #2
+    ldy #<blockbuf
+    jsr resident_crc
+    cmp blockbuf+1,y
+    bne @bad
+    txa
+    cmp blockbuf,y
+    bne @bad
+.else
     jsr crc_init
     lda peer_size
     sec
@@ -295,6 +307,7 @@ control_read:
     lda crc_hi
     cmp blockbuf,y
     bne @bad
+.endif
     clc
     rts
 @error:
@@ -808,40 +821,56 @@ valid_frame:
 ; already has a contiguous staging buffer; neither pass touches user RAM.
 packet_crc:
 .ifdef PROMPT_CRC
-    ; Header and payload are contiguous in the stock-based receiver.
-    jsr crc_init
+    ldy #<hdr
     lda hdr+9
+resident_crc:
+    ; Packets start at $CE00 and control replies at $CE0A. Both end at
+    ; $CE0A + A, exclusive. Index the source through a private RAM operand
+    ; so X and Y can index the nibble tables and A can retain the high CRC.
+    .assert <hdr = 0 .and blockbuf = hdr+10, error, "CRC buffer layout"
+    sty @read+1
+    sta @length+1
     clc
     adc #10
-    sta peer_size
-    ldx #0
-    bcc @tail
-@byte:
-    stx peer_index
-    lda hdr,x
-    jsr crc_indexed
-    ldx peer_index
-    inx
-    bne @byte
-@spill:
-    cpx peer_size
-    beq @done
-    stx peer_index
-    lda hdr+256,x
-    jsr crc_indexed
-    ldx peer_index
-    inx
-    bne @spill
-@tail:
-    stx peer_index
-    lda hdr,x
-    jsr crc_indexed
-    ldx peer_index
-    inx
-    cpx peer_size
-    bne @tail
-@done:
-    lda crc_hi
+    sta @limit+1
+    lda #>hdr
+    sta @read+2
+    adc #0
+    sta @page+1
+    lda #$ff
+    sta crc_lo
+@read:
+    eor hdr
+    tay
+    and #15
+    tax
+    tya
+    lsr
+    lsr
+    lsr
+    lsr
+    tay
+    lda crc_lo
+    eor crc_low_hi,x
+    eor crc_high_hi,y
+    pha
+    lda crc_low_lo,x
+    eor crc_high_lo,y
+    sta crc_lo
+    pla
+    inc @read+1
+    bne :+
+    inc @read+2
+:   ldy @read+1
+@limit:
+    cpy #0
+    bne @read
+    ldy @read+2
+@page:
+    cpy #0
+    bne @read
+@length:
+    ldy #0
     ldx crc_lo
     rts
 .else

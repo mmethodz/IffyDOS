@@ -1,37 +1,13 @@
 ; CRC-16/CCITT-FALSE. seed $ffff, polynomial $1021, no reflection or XOR.
 ; Input A. The caller supplies crc_lo and crc_hi workspace.
+.ifndef PROMPT_CRC
 crc_init:
     lda #$ff
     sta crc_lo
     sta crc_hi
     rts
 crc_byte:
-.if .defined(PROMPT_CRC)
-    sty crc_keep_y
-    jsr crc_indexed
-    ldy crc_keep_y
-    rts
-crc_keep_y: .byte 0
-crc_indexed:
-    eor crc_hi
-    tay
-    and #15
-    tax
-    tya
-    lsr
-    lsr
-    lsr
-    lsr
-    tay
-    lda crc_lo
-    eor crc_low_hi,x
-    eor crc_high_hi,y
-    sta crc_hi
-    lda crc_low_lo,x
-    eor crc_high_lo,y
-    sta crc_lo
-    rts
-.elseif .defined(WEDGE)
+.ifdef WEDGE
     ; The stock-BASIC utility shares one 4 KiB RAM window with its workspace.
     eor crc_hi
     sta crc_hi
@@ -63,6 +39,7 @@ crc_nibble:
     lda crc_table_lo,x
     sta crc_lo
     rts
+.endif
 .endif
 .macro crc_table high, upper_nibble
     .local value

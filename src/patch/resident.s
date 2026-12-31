@@ -26,6 +26,9 @@ start_pair:
     sta visible_requested
     sta display_saved
     sta peer_unit
+    sta peer_frames
+    lda #24
+    sta listing_end
     lda #8
     sta default_unit
     ; M-E is sent only after the ROM bootstrap identified the expansion.
@@ -72,7 +75,6 @@ start_pair:
     dex
     bpl @vectors
     plp
-    jmp welcome
 @return:
     rts
 enter_command: .byte "M-E",$00,$80

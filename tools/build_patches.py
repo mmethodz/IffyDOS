@@ -12,10 +12,9 @@ from gcr import tables
 from patch_roms import KIT_VERSION, SPANS, recipe
 
 
-def build_kit(output, work, cc65_bin=None):
+def assemble_pair(work, cc65_bin=None, *, x64u=False):
     ca, ld = (locate(program, cc65_bin) for program in ("ca65", "ld65"))
     work.mkdir(parents=True, exist_ok=True)
-    output.parent.mkdir(parents=True, exist_ok=True)
     tables(work / "gcr_tables.inc")
 
     def assemble(name, source, defines=()):
@@ -26,6 +25,8 @@ def build_kit(output, work, cc65_bin=None):
             args.extend(["-I", str(directory)])
         for define in defines:
             args.extend(["-D", define])
+        if x64u:
+            args.extend(["-D", "X64U=1"])
         subprocess.run(args, check=True)
         subprocess.run([ld, "-C", str(ROOT/"build-config"/(name+".cfg")),
                         "-o", str(binary), "-Ln", str(work/(name+".lbl")), str(obj)], check=True)
@@ -34,15 +35,25 @@ def build_kit(output, work, cc65_bin=None):
     spans = assemble("patchentry", "src/patch/entry.s")
     peer = assemble("expansion", "src/drive/1541/main.s", ["STOCK_PATCH=1"])
     receiver = assemble("resident", "src/patch/resident.s")
-    boot = assemble("patchboot", "src/patch/boot.s",
+    boot = assemble("bootfast" if x64u else "patchboot", "src/patch/boot.s",
                     [f"RESIDENT_CRC={binascii.crc_hqx(receiver, 0xffff)}"])
-    if tuple(map(len, (spans, peer, receiver, boot))) != (sum(n for _, n in SPANS), 0x3000, 0xf00, 0xc0):
+    sizes = (sum(n for _, n in SPANS), 0x3000, 0xf00, 0xfa if x64u else 0xc0)
+    if tuple(map(len, (spans, peer, receiver, boot))) != sizes:
         raise ValueError("Assembled patch does not fit the C64 and 1541-II memory layout")
     bank = bytearray(b"\xff" * 0x4000)
     bank[:0x3000] = peer
     bank[0x3000:0x3f00] = receiver
-    bank[0x3f00:0x3fc0] = boot
-    members = {"kernal-spans.bin": spans, "1541ii-expansion.bin": bytes(bank)}
+    bank[0x3f00:0x3f00+len(boot)] = boot
+    if x64u:
+        # A standalone 16 KiB 1541-II ROM, mirrored at $8000 and $C000.
+        bank[-6:] = b"\x00\x80" * 3
+    return spans, bytes(bank)
+
+
+def build_kit(output, work, cc65_bin=None):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    spans, bank = assemble_pair(work, cc65_bin)
+    members = {"kernal-spans.bin": spans, "1541ii-expansion.bin": bank}
     manifest = {"format": 1, "version": KIT_VERSION, "recipe": recipe(), "members": {
         name: digest(content) for name, content in members.items()}}
     members["patch.json"] = json.dumps(manifest, sort_keys=True).encode()

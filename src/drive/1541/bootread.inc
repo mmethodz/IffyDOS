@@ -40,6 +40,18 @@ boot_command:
     lda rxname+2
     cmp #'R'
     bne @other
+.ifdef X64U
+    ; Only the stage and the framed transfer request have a zero low byte.
+    lda rxname+3
+    bne @other
+    ldx rxname+4
+    lda #$fa
+    cpx #$bf
+    beq @length
+    cpx #$b0
+    bne @other
+    lda #$ff
+.else
     lda rxname+4
     cmp #$bf
     beq @stage
@@ -55,6 +67,7 @@ boot_command:
     lda rxname+3
     bne @other
     lda #$c0                 ; the 192-byte stage at $BF00
+.endif
 @length:
     cmp rxname+5
     bne @other
@@ -67,6 +80,11 @@ boot_command:
     rts
 
 talk_boot_rom:
+.ifdef X64U
+    lda boot_length
+    cmp #$ff
+    beq boot_fast_send
+.endif
     ldy replypos
     iny
     cpy boot_length
@@ -81,3 +99,52 @@ talk_boot_rom:
     lda #0
     sta boot_length
     jmp talk_finished
+.ifdef X64U
+boot_fast_send:
+    lda #0
+    sta boot_pointer
+    tay
+    lda #$b0
+    sta boot_pointer+1
+@byte:
+    lda (boot_pointer),y
+    sta frame
+    lda #2
+    sta port
+    lda #4
+    ldx #0
+@request:
+    bit port
+    bmi @abort
+    bne @start
+    dex
+    bne @request
+@abort:
+    jmp idle
+@start:
+    lda #0
+    sta port
+    ldx frame
+    .repeat 4
+        nop
+    .endrepeat
+    .repeat 4,P
+        lda dibits+P*256,x
+        sta port
+        pha
+        pla
+    .endrepeat
+    nop
+    nop
+    nop
+    nop
+    lda #0
+    sta port
+    inc boot_pointer
+    bne @byte
+    inc boot_pointer+1
+    lda boot_pointer+1
+    cmp #$bf
+    bne @byte
+    jmp idle                 ; leave CLK released until the host's next ATN
+.endif

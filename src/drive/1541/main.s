@@ -57,6 +57,9 @@ statusbuf = $02c0
 .segment "CODE"
 .include "profile.inc"
 reset:
+.ifdef X64U
+    .assert reset = $8000, lderror, "X64U ROM vectors require reset at $8000"
+.endif
     sei
     cld
     ldx #$ff
@@ -416,7 +419,17 @@ receive_phase_changed:
 transmit:
     sta wirevalue
     drive_clear $0a
+.ifdef STOCK_PATCH
+    ; A listing paused by CTRL-S may hold DATA indefinitely between bytes.
+    ; ATN still ends this wait immediately on STOP, close or machine reset.
+@listener_busy:
+    validate_phase
+    lda port
+    and #1
+    bne @listener_busy
+.else
     drive_wait 1,0
+.endif
     lda last
     beq transmit_send
     drive_wait 1,1
@@ -463,5 +476,7 @@ delay_80_d:
 .ifdef STOCK_PATCH
 .include "bootread.inc"
 .endif
+.ifndef X64U
 .segment "VECTORS"
     .word reset,reset,reset
+.endif

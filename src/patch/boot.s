@@ -1,6 +1,9 @@
 ; Stage one runs in the 192-byte cassette buffer after drive identification.
 ; Stock DOS supplies the C64 receiver through its ordinary M-R command.
 .setcpu "6502"
+.ifdef X64U
+.include "bootfast.inc"
+.else
 .segment "CODE"
     .byte "M-R",$00,$bf,$c0
     jsr finish
@@ -86,3 +89,4 @@ done:
     rts
 read_command: .byte "M-R",$00,$b0,32
 crc: .word 0
+.endif

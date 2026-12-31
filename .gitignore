@@ -5,3 +5,8 @@ __pycache__/
 *.pyc
 iffydos-kernal.bin
 iffydos-1541ii.bin
+# X64U's local runtime uses these names for both stock and patched images.
+kernal-901227-03.bin
+basic-901226-01.bin
+chargen-901225-01.bin
+dos1541ii-251968-03.bin

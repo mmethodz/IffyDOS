@@ -10,6 +10,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/"tools"))
 import patch_roms as roms
+import build_x64u
 
 
 class PatchTests(unittest.TestCase):
@@ -52,6 +53,39 @@ class PatchTests(unittest.TestCase):
 
     def enable(self):
         return roms.select_roms("enable", self.data, self.cache, self.kit)
+
+    def test_native_x64u_uses_private_copies_and_needs_no_drive_base(self):
+        destination = self.root/"portable/runtime/data"
+        self.paths["DosName1541ii"].unlink()
+        with patch.object(build_x64u, "assemble_pair", return_value=(self.spans, self.bank)) as assemble:
+            for _ in range(2):
+                result = build_x64u.build_x64u(self.data, destination, self.cache)
+                self.assertEqual(result, destination)
+                assemble.assert_called_with(self.cache, None, x64u=True)
+        actual = {key: (result/name).read_bytes() for key, name in roms.ROM_PATHS.items()}
+        self.assertEqual(actual["DosName1541ii"], self.bank)
+        self.assertEqual(actual["KernalName"],
+                         roms.apply_kernal(self.originals["KernalName"], self.spans))
+        for key in ("BasicName", "ChargenName"):
+            self.assertEqual(actual[key], self.originals[key])
+        for key in ("KernalName", "BasicName", "ChargenName"):
+            self.assertEqual(self.paths[key].read_bytes(), self.originals[key])
+
+    def test_native_x64u_refuses_in_place_and_unrecognized_inputs(self):
+        with self.assertRaisesRegex(ValueError, "outside"):
+            build_x64u.build_x64u(self.data, self.data, self.cache)
+        with self.assertRaisesRegex(ValueError, "outside"):
+            build_x64u.build_x64u(self.data, self.cache, self.data/"work")
+        with patch.object(build_x64u, "assemble_pair", return_value=(self.spans, self.bank)):
+            other = self.root/"existing"
+            other.mkdir()
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                build_x64u.build_x64u(self.data, other, self.cache)
+            self.assertFalse(any(other.iterdir()))
+        self.paths["KernalName"].write_bytes(b"X"*8192)
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            build_x64u.build_x64u(self.data, self.cache, self.root/"work")
+        self.assertFalse(self.cache.exists())
 
     def test_enable_preserves_originals_and_patches_only_the_declared_spans(self):
         choice = self.enable()

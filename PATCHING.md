@@ -1,10 +1,12 @@
-# Use IffyDOS with the installed X64 IDE ROMs
+# VICE patch kit and BASIC command reference
+
+For the active standalone X64U build, use the [X64U guide](X64U.md). Its 16 KiB drive image is specific to X64U. The VICE recipe below produces a 32 KiB expanded image.
 
 The development patch kit adds fast PRG reads to a C64 running its existing BASIC V2 and character ROM. It targets X64 IDE's native VICE C64 and 1541-II on unit 8. The proposed **Use IffyDOS** checkbox defaults to off. This repository provides the patcher and the launch settings for that future control.
 
 ## What goes in the distribution
 
-The IffyDOS deliverable is `iffydos-x64-patch-0.2.0-dev.2.pyz`. It contains the offline patcher, two original IffyDOS payloads, a machine-readable patch recipe, this guide, the license and the clean-room notice. X64 IDE supplies its usual stock ROMs through its VICE installation. Generated ROMs live in a separate user cache. Copyright Siteledger Solutions, 2026 applies to IffyDOS. The IffyDOS Noncommercial License 1.0 reserves distribution with X64 IDE to Siteledger Solutions Oy. Commodore BASIC, the other stock ROMs and VICE retain their original notices.
+The IffyDOS deliverable is `iffydos-x64-patch-0.3.0-dev.pyz`. It contains the offline patcher, two original IffyDOS payloads, a machine-readable patch recipe, this guide, the license and the clean-room notice. X64 IDE supplies its usual stock ROMs through its VICE installation. Generated ROMs live in a separate user cache. Copyright Siteledger Solutions, 2026 applies to IffyDOS. The IffyDOS Noncommercial License 1.0 reserves distribution with X64 IDE to Siteledger Solutions Oy. Commodore BASIC, the other stock ROMs and VICE retain their original notices.
 
 ## Build and run
 
@@ -17,7 +19,7 @@ python tools/build_patches.py
 In PowerShell, these commands exercise both settings with the usual per-user X64 IDE installation.
 
 ```powershell
-$kit = '.\dist\iffydos-x64-patch-0.2.0-dev.2.pyz'
+$kit = '.\dist\iffydos-x64-patch-0.3.0-dev.pyz'
 $viceData = Join-Path $env:LOCALAPPDATA 'Programs\X64 IDE\runtime\vice\data'
 $cache = Join-Path $env:LOCALAPPDATA 'X64 IDE\IffyDOS\rom-cache'
 python $kit standard --vice-data $viceData
@@ -28,7 +30,7 @@ For standalone VICE, point `--vice-data` at the directory containing `C64` and `
 
 | VICE resource | Default input | Result when enabled |
 | --- | --- | --- |
-| `KernalName` | `C64/kernal-901227-03.bin` | An 8 KiB local copy with four patch ranges totaling 89 bytes for cold-start activation, the short initial greeting and the black border. The original free-memory text, editor, keyboard tables and KERNAL jump table run in place. |
+| `KernalName` | `C64/kernal-901227-03.bin` | An 8 KiB local copy with three patch ranges totaling 92 bytes for the sign-on hook and receiver bootstrap. The original free-memory text, editor, keyboard tables and KERNAL jump table run in place. |
 | `BasicName` | `C64/basic-901226-01.bin` | Uses the same 8 KiB file at the same path. |
 | `ChargenName` | `C64/chargen-901225-01.bin` | Uses the same 4 KiB file at the same path, including a user-selected character ROM. The guest keyboard mapping still comes from the KERNAL. |
 | `DosName1541ii` | `DRIVES/dos1541ii-251968-03.bin` | A local 32 KiB expanded image. The lower 16 KiB holds IffyDOS and the upper 16 KiB is the original stock DOS, byte for byte, including its reset vector. |
@@ -46,23 +48,36 @@ The `.pyz` is also an ordinary ZIP. A native IDE implementation can consume `pat
 
 ## At the C64
 
-The patched KERNAL runs activation on power-up and reset. The short `C64` greeting appears while it checks drive 8. With the paired ROMs installed, the blue screen with a black border shows `**** COMMODORE 64 BASIC V2 ****`, `38911 BASIC BYTES FREE` on an ordinary cold start, and `IFFYDOS PEER   F1 DIRECTORY   @? HELP`. F1 and the LOAD shortcuts are ready at the first prompt. Resetting after a game loads a fresh receiver from the drive ROM and reinstalls the BASIC and KERNAL vectors. This also works with an empty drive. With an ordinary unexpanded drive, startup continues to standard BASIC and conventional IEC. `SYS58551` remains available to retry activation after changing the drive configuration.
+The paired KERNAL installs the resident on each cold start. The light blue border, blue background and text colors come from the C64. The title appears once activation succeeds. BASIC calculates the memory count and prints its own suffix and `READY.` prompt. The count below is typical for an unexpanded C64.
+
+```text
+    IFFYDOS V0.3 (C)2026 SITELEDGER
+
+ C-64 BASIC V2   38911 BASIC BYTES FREE
+
+READY.
+```
 
 | At BASIC `READY.` | Action |
 | --- | --- |
-| **F1** or `@$` | List the disk while keeping the BASIC program and variables. `@$:GA*` filters filenames. RUN/STOP interrupts a listing. |
-| **F3** or `/GAME` | Load a BASIC program to the current BASIC start address. Type `RUN` when ready. |
-| **F5** or `↑GAME` | Load and run a BASIC program after a successful LOAD. Use the C64 up-arrow character or F5. |
-| **F7** or `%MODULE` | Load machine code at its PRG header address. BASIC variables and program pointers are preserved. |
-| `'GAME` | VERIFY the in-memory file against its on-disk load address. |
-| `@`, `@I`, `@#8` | Read drive status, initialize the drive, or select a responding default disk device. An absent device leaves the previous selection active. |
-| `@F` | Toggle prompt function keys. Running BASIC programs receive their ordinary function-key codes. |
-| `@?`, `@ABOUT` on unit 8 | Show a one-line shortcut guide or the IffyDOS copyright notice. |
-| `←NAME` | Request a BASIC save. The accelerated unit 8 reports write protection. Select the stock profile for disk writes. |
+| **F1** | Send `@$:*` and RETURN. `@$` lists all entries and `@$:GA*` filters filenames. Hold CTRL to pause. CTRL-S freezes until a key is pressed. RUN/STOP interrupts the listing. |
+| **F2** or `@D:GAME` | List a tokenized BASIC file from disk. |
+| **F3** or `/GAME` | Load at the BASIC start address. Type `RUN` when ready. |
+| **F4** or `@T:NOTES` | Display text from disk, including a closed sequential file. |
+| **F5** or `↑GAME` | Load a BASIC program and queue RUN after success. |
+| **F6** or `←NAME` | Request a BASIC save. The accelerated unit 8 reports write protection. |
+| **F7** or `%MODULE` | Load at the saved PRG address while preserving BASIC pointers. |
+| **F8** | Prepare a scratch command for editing. Unit 8 is read-only. |
+| SHIFT + RUN/STOP | Load and run the first matching BASIC program using `↑*`. |
+| `'GAME` | Verify memory against the file at its saved address. |
+| `@`, `@I`, `@#8` | Read status, initialize or select a responding default device. A failed selection keeps the previous device. |
+| `@F`, `@Q` | Disable function keys, or disable both direct commands and keys. Normal LOAD remains available. |
+| `SYS58451`, `SYS58551` | At the prompt, restore commands only or restore commands and keys. |
+| `@?`, `@ABOUT` on unit 8 | Show a one-line shortcut guide or the IffyDOS copyright. |
 
-On an empty input line, F3, F5 and F7 show the action followed by `FILENAME?`. Enter a bare filename such as `GHOSTBUSTERS`, or a quoted name and device such as `"GAME LOAD",9`. RETURN submits the name. An empty RETURN cancels. In an F1 directory listing, move the cursor onto the PRG row and press one of the same keys. The prompt shows the selected filename. Press RETURN to use it or type a replacement.
+On a blank line, F3, F5 and F7 insert an editable prefix. Type a bare name or a quoted name with an optional device, such as `/"GAME LOAD",8`. RETURN submits the line. A prefix alone cancels. In a directory, put the cursor on the file row, press the key, check or edit the line and press RETURN. The prefix replaces the first block-count digit. The reader extracts the quoted name and ignores the remaining count and file metadata.
 
-The typed shortcuts also work directly, for example `/"GAME LOAD",8`. Use ordinary BASIC `LOAD`, `SAVE` and `VERIFY` in numbered programs. Running programs and games can read the original function-key codes or scan the keyboard matrix. The shortcut syntax and key assignments follow CMD's published interface. The filename prompts are an IffyDOS addition. [JiffyDOS user manual, function keys](https://jiffydos.com/docs/JiffyDOS_V6_User_Manual_%28searchable%29.pdf#page=13) · [CMD load and verify commands](https://jiffydos.com/docs/JiffyDOS_V6_User_Manual_%28searchable%29.pdf#page=33)
+Directory, BASIC and text listings leave the current BASIC program and variables in memory. Running games and programs can read raw function keys. Use ordinary BASIC commands in numbered lines. The direct commands follow the [V6 manual, printed pp. 10–12, 30–35 and 43–44](https://www.jiffydos.com/docs/JiffyDOS_V6_User_Manual.pdf#page=9). The SYS shortcuts are handled as complete direct-mode lines. They do not implement a general machine-language compatibility layer.
 
 The foreground loader temporarily blanks the screen and restores the caller's display setting before returning on success, error or RUN/STOP. A caller that enters LOAD with the display disabled keeps that setting. The resident code and buffers occupy `$C000–$CFFF`, above BASIC program memory. Activation also uses the cassette buffer. Start a stock session for programs that need this RAM. An ordinary unexpanded 1541-II fails the peer identification and continues with conventional IEC.
 

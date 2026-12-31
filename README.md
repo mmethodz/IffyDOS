@@ -1,14 +1,20 @@
 # IffyDOS
 
-IffyDOS is an independently written C64 KERNAL and read-only 1541 drive ROM for faster PRG loads over the standard Commodore serial cable. Install the two ROMs in an X64 IDE or VICE session and type `!PAIR 8` to enable fast reads. A companion RAM utility adds DOS commands and a fast LOAD hook to a machine running stock BASIC V2.
+IffyDOS is an independently written C64 fast loader with BASIC prompt commands and read-only 1541 firmware. **0.3 is a private development build for standalone X64U.** It uses your own C64 KERNAL, BASIC V2 and character ROMs. The paired drive supplies the loader on each cold boot, CPU reset and power cycle. No pairing command is needed.
 
-The current private standalone package and stock-based X64 IDE patch kit are **0.2.0-dev.2**. With the paired patch ROMs, the `IFFYDOS PEER` banner and disk commands return automatically after a reset or power cycle. Physical Commodore 64 Ultimate (C64U) qualification is pending.
+## Try it in X64U
 
-For X64 IDE, the distribution plan keeps the stock ROMs in its VICE fork and adds an **IffyDOS patch kit**. Stock is the default. Checking **Use IffyDOS** will generate the patched KERNAL and 1541-II images in the user's cache and reuse the installed BASIC and character ROMs directly. The selection takes effect on a fresh boot. The patcher is ready for testing. The IDE checkbox is planned for after compatibility qualification. [Build the kit and integrate the checkbox](PATCHING.md)
+[Build a separate portable X64U copy](X64U.md) and attach a D64 to drive 8. Wait for the IffyDOS banner, BASIC memory count and `READY.` on the blue C64 screen.
 
-At BASIC `READY.`, **F1** lists the directory. **F3** asks which BASIC program to load, **F5** asks which program to load and run, and **F7** asks which machine-code file to load at its saved address. Type a name and press RETURN, or press the function key on a PRG directory row and confirm the displayed filename. Normal `LOAD"GAME",8,1` also uses the fast loader. The blue BASIC screen returns when the foreground transfer finishes. Running programs receive the original C64 function-key codes. [Prompt commands](PATCHING.md#at-the-c64)
+1. Press **F1** for the directory. Your BASIC program and variables stay in memory.
+2. Move the cursor anywhere on a program row. Press **F3** to load, **F5** to load and run, or **F7** to load machine code at its saved address.
+3. Edit the command on that row if needed, then press **RETURN**. On a blank line the same keys insert `/`, `↑` or `%` before the filename you type.
 
-With the BASIC shortcuts enabled, the current patch kit loaded 177 blocks in **12.54 seconds** (median of 20 NTSC runs in X64 IDE's native VICE). Every run verified all 44,956 bytes with zero retries. The published JiffyDOS result on a physical NTSC C64 and 1541-II is **12.0 seconds**, a **4.5%** difference. [Prompt, reset, video and timing checks](evidence/prompt-load-fix.json) · [Previous prompt kit](evidence/basic-prompt.json) · [Published hardware benchmark](https://www.obliterator918.com/dtb/)
+**F2** lists BASIC from disk and **F4** displays text. Normal `LOAD"GAME",8,1` uses the fast reader. Running programs receive ordinary function-key codes. [All current commands and limitations](PATCHING.md#at-the-c64)
+
+On X64U, the median 177-block LOAD took **11.94 seconds** on both PAL and NTSC. Each of the six runs verified all 44,956 bytes with zero retries. The [published physical NTSC 1541-II result with JiffyDOS](https://www.obliterator918.com/dtb/) is 12.0 seconds. The tests used different systems. [X64U measurements and reset checks](X64U.md#repeat-the-native-checks)
+
+The V6 manual is a reference for the user interface. Accelerated writes, full command compatibility and physical Commodore 64 Ultimate testing remain open. The standalone replacement-ROM package below is the older **0.2.0-dev.2** console. It has a separate boot process. [Legacy VICE patch kit](PATCHING.md)
 
 ## Clean-room disclaimer
 
@@ -16,7 +22,7 @@ No JiffyDOS ROM was disassembled, inspected or copied, and no existing JiffyDOS 
 
 On the same 177-block disk image in X64 IDE, the median paired LOAD improved from **88.94 seconds in IffyDOS 0.1 to 11.93 seconds in 0.2**. The test used an emulated NTSC C64 and 1541-II with True Drive Emulation. All 20 foreground runs verified all 44,956 bytes with zero frame retries. This mode temporarily blanks the screen. With the picture visible, the median was **13.54 seconds**. The published physical JiffyDOS result for the same payload size is **12.0 seconds**. [Measurements, disk hashes and cycle profiles](evidence/benchmark.md) · [Published hardware benchmark](https://www.obliterator918.com/dtb/)
 
-## Build and verify
+## Build and verify the standalone 0.2 console
 
 Use Python 3.10 or later and the `ca65` assembler and `ld65` linker from cc65. Put both tools on your PATH, or pass their directory to `tools/build.py` with `--cc65-bin`. The build uses the Python standard library and runs offline. On systems where Python 3 is named `python3`, use that command in place of `python`. [cc65 toolchain](https://cc65.github.io/)
 
@@ -29,7 +35,7 @@ python tools/verify.py dist/iffydos-0.2.0-dev.2.zip
 
 The clone requires an account with access to the private repository. The build writes the ZIP and its unpacked files to `dist/`. The verifier checks the 19 artifacts, their sizes and hashes, the regional ROM pairs, the setup guide, the notice and the license. The preset and artifact metadata are in `dist/manifest.json`.
 
-## Try a load
+## Try a load on the standalone console
 
 Start a fresh C64 session with your existing emulator system files. Choose a matching IffyDOS KERNAL and character ROM, select a 1541 or 1541-II for unit 8, install `iffydos-1541.rom` in that model's drive ROM slot, enable True Drive Emulation and disable device 8 KERNAL traps. Mount `iffydos-test.d64`.
 

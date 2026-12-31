@@ -25,6 +25,10 @@ searches = $2e
 remain = $2f
 attempt = $30
 media_init:
+    ; Read driven stepper outputs. On power-up an input-configured VIA
+    ; returns pull-ups here, which would move the head onto a half-track.
+    lda #$6f
+    sta $1c02
 .ifdef STOCK_PATCH
     ; Stock DOS may have left the head at any track. Keep the two stepper
     ; outputs stable across M-E so the next header is on a whole track.
@@ -32,8 +36,6 @@ media_init:
     and #3
     pha
 .endif
-    lda #$6f
-    sta $1c02
     lda #0
     sta $1c03
     sta $1c0b
@@ -372,6 +374,17 @@ seek_discover:
     bcs seek_another
     lda header+3
     sta head
+    ; A controller reset can clear the phase latch while the physical head
+    ; stays put. A verified whole-track header identifies the coil phase.
+    ; Restore that phase before issuing relative half-step movements.
+    lsr
+    lda motor
+    and #$fc
+    bcs :+
+    ora #2
+:
+    sta motor
+    sta diskpb
     bne seek_move
 seek_another:
     dec searches

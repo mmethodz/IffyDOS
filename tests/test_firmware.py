@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import struct
 import sys
+import tempfile
 import unittest
 import zipfile
 
@@ -14,6 +15,7 @@ from disk import address, fixture_payload
 from keymaps import KEYS, PROFILES, tables
 from font import charset
 from verify import verify
+from build_patches import assemble_pair
 
 # An optional local install leaves the system interpreter untouched.
 sys.path.insert(0,str(ROOT/".work/testdeps"))
@@ -240,6 +242,34 @@ class FirmwareTests(unittest.TestCase):
             h[index]=value
             frame(h,data)
             self.assertEqual(r.call("valid_frame")[3],1)
+
+    def test_x64u_resident_crc_and_reset_vectors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            _, drive = assemble_pair(work, x64u=True)
+            self.assertEqual(len(drive), 16384)
+            self.assertEqual(drive[-6:], b"\x00\x80"*3)
+            labels = {row.split()[2]: int(row.split()[1], 16)
+                      for row in (work/"resident.lbl").read_text().splitlines()}
+        cpu = MPU()
+        cpu.memory[0xc000:0xcf00] = drive[0x3000:0x3f00]
+        # Reuse the same self-modifying code across both record types. In
+        # particular, sizes 245..247 exercise both sides of the page boundary.
+        for offset, limit in ((0, 254), (10, 32)):
+            for size in range(1, limit+1):
+                data = bytearray(fixture_payload(10+size))
+                data[9] = size
+                cpu.memory[0xce00:0xce00+len(data)] = data
+                cpu.a, cpu.y = size, offset
+                cpu.pc = labels[".resident_crc" if offset else ".packet_crc"]
+                cpu.stPushWord(0x2fe)
+                for _ in range(10000):
+                    if cpu.pc == 0x2ff:
+                        break
+                    cpu.step()
+                self.assertEqual(cpu.pc, 0x2ff)
+                self.assertEqual(cpu.a << 8 | cpu.x, binascii.crc_hqx(data[offset:], 0xffff))
+                self.assertEqual(cpu.y, size)
 
     def test_drive_replays_current_and_previous_sector(self):
         r=Rom("1541")

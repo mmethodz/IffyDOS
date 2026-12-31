@@ -11,7 +11,8 @@ import threading
 
 from native import ROOT, Resident
 from patch_roms import select_roms
-from prompt_cases import check_display, check_prompt, check_reset, display_disk, prompt_disk
+from prompt_cases import (BOOT_TITLE, BASIC_LINE, check_display, check_prompt,
+                          check_reset, display_disk, prompt_disk)
 
 
 @contextmanager
@@ -38,9 +39,9 @@ def session(vice, data, work, choice, ntsc, disk=None, stock_drive=False, second
             elif stock_drive:
                 c64.until(lambda: "BASIC BYTES FREE" in c64.screen() and c64.screen().rstrip(" @").endswith("READY."), 50)
             else:
-                c64.until(lambda: "IFFYDOS PEER" in c64.screen() and c64.screen().rstrip(" @").endswith("READY."), 50)
-                assert "**** COMMODORE 64 BASIC V2 ****" in c64.screen()
-                assert "64K RAM SYSTEM  38911 BASIC BYTES FREE" in c64.screen()
+                c64.until(lambda: BOOT_TITLE in c64.screen() and c64.screen().rstrip(" @").endswith("READY."), 50)
+                assert BASIC_LINE in c64.screen()
+                assert c64.ram(0xd6, 1) == b"\x06"
             yield c64
             c64.call(15)        # close the emulator and flush the scratch disk
         finally:
@@ -86,11 +87,11 @@ def exercise(vice, data, kit, ntsc=False, stock_drive=False, standard=False, rea
             args[args.index("-dos1541II")+1] = stock["resources"]["DosName1541ii"]
         with session(vice, data, work, active, ntsc, None if no_disk else disk, stock_drive, second_disk) as c64:
             if stock_drive:
-                assert "IFFYDOS PEER" not in c64.screen()
+                assert BOOT_TITLE not in c64.screen()
                 c64.run('LOAD"BENCH",8,1')
                 assert c64.ram(0xc00, 1) == b"\x4c"
                 return {"stockDriveFallback": "passed"}
-            assert "IFFYDOS PEER" in c64.screen()
+            assert BOOT_TITLE in c64.screen()
             assert 0xc000 <= int.from_bytes(c64.ram(0x330, 2), "little") < 0xce00
             if no_disk:
                 return {"pairedWithoutDisk": "passed"}
@@ -118,7 +119,7 @@ def exercise(vice, data, kit, ntsc=False, stock_drive=False, standard=False, rea
             again = select_roms("enable", data, cache, kit)
             assert again == active
             with session(vice, data, work, again, ntsc, disk) as c64:
-                assert "IFFYDOS PEER" in c64.screen()
+                assert BOOT_TITLE in c64.screen()
                 c64.run('LOAD"ROUNDTRIP",8')
                 assert c64.ram(0xcf2a, 1) == b"\x01"
                 assert "PATCH TEST OK" in c64.run("RUN").split("RUN")[-1]
