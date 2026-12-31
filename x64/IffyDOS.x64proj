@@ -1,0 +1,207 @@
+{
+  "kind": "x64.ide.directory-project",
+  "version": 2,
+  "projectId": "a703e5bd-bbba-5803-b666-2b91ae247cbd",
+  "name": "IffyDOS",
+  "rootFileId": "aed2b3ae-24f8-51b5-b7b1-5209e20e1b90",
+  "compatibility": {
+    "semanticsId": "sha256:744376472f98917935695776d2a69beee4530162f2ba4ab3138d4376406b6f27",
+    "resolvedProfileId": "sha256:744376472f98917935695776d2a69beee4530162f2ba4ab3138d4376406b6f27"
+  },
+  "web64Metadata": {
+    "kind": "web64.ide.project",
+    "version": 4,
+    "main": {
+      "fileName": "main.asm",
+      "origin": "$033c",
+      "selectedEntryLabel": "auto"
+    },
+    "build": {
+      "version": 2,
+      "activeTargetId": "IffyDOS",
+      "targets": [
+        {
+          "id": "main",
+          "label": "Firmware",
+          "kind": "prg",
+          "rootPath": "main.asm",
+          "inputs": [
+            "main.asm"
+          ],
+          "origin": "$033c",
+          "outputName": "main.prg",
+          "assemblyDialect": "web64-native",
+          "entrySymbol": "",
+          "c": {
+            "enabled": false
+          }
+        },
+        {
+          "id": "IffyDOS",
+          "label": "IffyDOS",
+          "kind": "prg",
+          "rootPath": "pack.asm",
+          "inputs": [
+            "pack.asm"
+          ],
+          "origin": "$0801",
+          "outputName": "iffydos.prg",
+          "assemblyDialect": "kick5",
+          "entrySymbol": "start",
+          "c": {
+            "enabled": false
+          },
+          "dependencies": [
+            {
+              "targetId": "main",
+              "path": "payload.bin",
+              "representation": "body"
+            }
+          ]
+        },
+        {
+          "id": "DriveVICE",
+          "label": "DriveVICE",
+          "kind": "prg",
+          "rootPath": "vice.asm",
+          "inputs": [
+            "vice.asm"
+          ],
+          "origin": "$033c",
+          "outputName": "drivevice.prg",
+          "assemblyDialect": "web64-native",
+          "entrySymbol": "",
+          "c": {
+            "enabled": false
+          }
+        },
+        {
+          "id": "VICE",
+          "label": "VICE",
+          "kind": "prg",
+          "rootPath": "vice-pack.asm",
+          "inputs": [
+            "vice-pack.asm"
+          ],
+          "origin": "$0801",
+          "outputName": "vice.prg",
+          "assemblyDialect": "kick5",
+          "entrySymbol": "start",
+          "c": {
+            "enabled": false
+          },
+          "dependencies": [
+            {
+              "targetId": "main",
+              "path": "payload.bin",
+              "representation": "body"
+            },
+            {
+              "targetId": "DriveVICE",
+              "path": "vice.bin",
+              "representation": "body"
+            }
+          ]
+        },
+        {
+          "id": "Benchmark",
+          "label": "Benchmark",
+          "kind": "prg",
+          "rootPath": "benchmark.asm",
+          "inputs": [
+            "benchmark.asm"
+          ],
+          "origin": "$0801",
+          "outputName": "benchmark.prg",
+          "assemblyDialect": "web64-native",
+          "entrySymbol": "start",
+          "c": {
+            "enabled": false
+          }
+        }
+      ]
+    }
+  },
+  "files": [
+    {
+      "fileId": "aed2b3ae-24f8-51b5-b7b1-5209e20e1b90",
+      "path": "main.asm",
+      "name": "main.asm",
+      "storagePath": "main.asm",
+      "kind": "source",
+      "payloadKind": "text",
+      "metadataAuthority": "record",
+      "metadata": {}
+    },
+    {
+      "fileId": "d3fc3e05-c7b8-5764-91cb-cd8e8767f7dc",
+      "path": "drive.asm",
+      "name": "drive.asm",
+      "storagePath": "drive.asm",
+      "kind": "source",
+      "payloadKind": "text",
+      "metadataAuthority": "record",
+      "metadata": {}
+    },
+    {
+      "fileId": "8d205180-081b-5586-92dd-302ad757749c",
+      "path": "vice.asm",
+      "name": "vice.asm",
+      "storagePath": "vice.asm",
+      "kind": "source",
+      "payloadKind": "text",
+      "metadataAuthority": "record",
+      "metadata": {}
+    },
+    {
+      "fileId": "7f5eb0b6-774c-50d8-8460-5181f50aa2db",
+      "path": "pack.asm",
+      "name": "pack.asm",
+      "storagePath": "pack.asm",
+      "kind": "source",
+      "payloadKind": "text",
+      "metadataAuthority": "record",
+      "metadata": {}
+    },
+    {
+      "fileId": "b7913f24-76ee-5138-8bed-1b6ddf46c820",
+      "path": "vice-pack.asm",
+      "name": "vice-pack.asm",
+      "storagePath": "vice-pack.asm",
+      "kind": "source",
+      "payloadKind": "text",
+      "metadataAuthority": "record",
+      "metadata": {}
+    },
+    {
+      "fileId": "1af383d6-d4cd-50d7-9ac1-788a46f225be",
+      "path": "packer.asm",
+      "name": "packer.asm",
+      "storagePath": "packer.asm",
+      "kind": "source",
+      "payloadKind": "text",
+      "metadataAuthority": "record",
+      "metadata": {}
+    },
+    {
+      "fileId": "0aba7f38-6a43-5ad7-bc4a-ad632978a215",
+      "path": "benchmark.asm",
+      "name": "benchmark.asm",
+      "storagePath": "benchmark.asm",
+      "kind": "source",
+      "payloadKind": "text",
+      "metadataAuthority": "record",
+      "metadata": {}
+    }
+  ],
+  "folders": [],
+  "web64FileOrder": [
+    "d3fc3e05-c7b8-5764-91cb-cd8e8767f7dc",
+    "8d205180-081b-5586-92dd-302ad757749c",
+    "7f5eb0b6-774c-50d8-8460-5181f50aa2db",
+    "b7913f24-76ee-5138-8bed-1b6ddf46c820",
+    "1af383d6-d4cd-50d7-9ac1-788a46f225be",
+    "0aba7f38-6a43-5ad7-bc4a-ad632978a215"
+  ],
+  "extensions": {}
+}

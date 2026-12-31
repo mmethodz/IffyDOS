@@ -449,7 +449,9 @@ def expand(source: Path, include_dirs: list[Path], defines: dict[str, int]) -> l
     Macro-local symbols receive a unique ``__exp_`` prefix. The converter that
     resolves ca65 ``@`` labels should keep the surrounding cheap-label scope
     across these generated labels. Ordinary labels, anonymous labels and
-    relocatable expressions are otherwise unchanged.
+    relocatable expressions are otherwise unchanged. ``defines`` selects the
+    expansion paths. A define still referenced in an instruction operand must
+    also be supplied to the destination assembler or its source wrapper.
     """
     processor = _Expander(include_dirs, defines)
     processor.read(Path(source))

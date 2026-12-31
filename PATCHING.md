@@ -1,32 +1,57 @@
 # VICE patch kit and BASIC command reference
 
-For the active standalone X64U build, use the [X64U guide](X64U.md). Its 16 KiB drive image is specific to X64U. The VICE recipe below produces a 32 KiB expanded image.
+This guide covers the 32 KiB expanded 1541-II image for VICE. The [X64U guide](X64U.md) uses a separate 16 KiB drive image. Build the target for the emulator where you will install the ROMs.
 
-The development patch kit adds fast PRG reads to a C64 running its existing BASIC V2 and character ROM. It targets X64 IDE's native VICE C64 and 1541-II on unit 8. The proposed **Use IffyDOS** checkbox defaults to off. This repository provides the patcher and the launch settings for that future control.
+The development patch kit adds fast PRG reads to a C64 running its existing BASIC V2 and character ROM. It uses VICE's C64 and 1541-II emulation on unit 8. The patcher returns explicit ROM paths and launch arguments for a fresh session. The proposed **Use IffyDOS** checkbox in X64 IDE remains future integration work.
 
 ## What goes in the distribution
 
-The IffyDOS deliverable is `iffydos-x64-patch-0.3.0-dev.pyz`. It contains the offline patcher, two original IffyDOS payloads, a machine-readable patch recipe, this guide, the license and the clean-room notice. X64 IDE supplies its usual stock ROMs through its VICE installation. Generated ROMs live in a separate user cache. Copyright Siteledger Solutions, 2026 applies to IffyDOS. The IffyDOS Noncommercial License 1.0 reserves distribution with X64 IDE to Siteledger Solutions Oy. Commodore BASIC, the other stock ROMs and VICE retain their original notices.
+The IffyDOS deliverable is `iffydos-x64-patch-0.3.0-dev.pyz`. It contains the offline patcher, two original IffyDOS payloads, a machine-readable patch recipe, this guide, the license and the clean-room notice. Applying it uses the stock ROMs from your existing VICE installation. Generated ROMs live in a separate user cache. Copyright Siteledger Solutions, 2026 applies to IffyDOS. The IffyDOS Noncommercial License 1.0 reserves distribution with X64 IDE to Siteledger Solutions Oy. Commodore BASIC, the other stock ROMs and VICE retain their original notices.
 
 ## Build and run
 
-From the IffyDOS checkout, use Python 3.10 or later and the same cc65 tools as the firmware build. Building the kit requires only IffyDOS source. Applying the kit requires Python's standard library and the locally installed ROMs.
+Open [x64/IffyDOS.x64proj](x64/IffyDOS.x64proj) in X64 IDE. Build the **VICE** target and export it as `build/vice.prg`. Its dependency assembles the firmware with X64 Native, and the KickAssembler 5 packing target consumes **Payload bytes**. [Project build and export instructions](X64-IDE.md)
+
+From the checkout, use Python 3.10 or later to package that export. The packaging and application tools use Python's standard library.
 
 ```sh
-python tools/build_patches.py
+python tools/build_patches.py --ide-prg build/vice.prg
 ```
 
-In PowerShell, these commands exercise both settings with the usual per-user X64 IDE installation.
+The export is a package containing the patch payloads and metadata. Give it to the packaging tool unchanged. The resulting `.pyz` validates and patches your own stock ROMs when enabled.
+
+For standalone VICE, choose its executable and the ROM directory containing `C64` and `DRIVES`. Portable distributions can put these in different folders. Replace the example paths below and select a D64 you want to test. The cache must be outside the stock ROM directory.
 
 ```powershell
 $kit = '.\dist\iffydos-x64-patch-0.3.0-dev.pyz'
-$viceData = Join-Path $env:LOCALAPPDATA 'Programs\X64 IDE\runtime\vice\data'
-$cache = Join-Path $env:LOCALAPPDATA 'X64 IDE\IffyDOS\rom-cache'
-python $kit standard --vice-data $viceData
-python $kit enable --vice-data $viceData --cache $cache
+$vice = 'C:\path\to\VICE\x64sc.exe'
+$viceData = 'C:\path\to\VICE\data'
+$disk = 'C:\path\to\test.d64'
+$cache = Join-Path $env:LOCALAPPDATA 'IffyDOS\rom-cache'
+
+$stockJson = python $kit standard --vice-data "$viceData"
+if ($LASTEXITCODE -ne 0) { throw 'Stock ROM selection failed' }
+$stock = $stockJson | ConvertFrom-Json
+
+$activeJson = python $kit enable --vice-data "$viceData" --cache "$cache"
+if ($LASTEXITCODE -ne 0) { throw 'IffyDOS preparation failed' }
+$active = $activeJson | ConvertFrom-Json
+
+$iffydosArguments = @('-default', '-8', $disk) + @($active.viceArguments)
+& $vice @iffydosArguments
 ```
 
-For standalone VICE, point `--vice-data` at the directory containing `C64` and `DRIVES`. The options `--kernal`, `--basic`, `--chargen` and `--drive` accept explicit local paths for the user's selected ROMs.
+Pass the returned arguments as individual arguments, as PowerShell's array expansion does above. They select the matching ROM pair, 1541-II model, True Drive Emulation and drive RAM settings. The command starts from VICE defaults. To use custom local ROM paths, supply `--kernal`, `--basic`, `--chargen` or `--drive` to both selections. The KERNAL and drive images must match the revisions supported by the patch recipe.
+
+Close the IffyDOS session before changing ROMs. To start a stock 1541-II session with the selected original files, use the saved standard selection.
+
+```powershell
+$stockArguments = @('-default', '-drive8type', '1542', '-drive8truedrive',
+    '+trapdevice8', '+drive8ram8000', '+drive8rama000', '-8', $disk) + @($stock.viceArguments)
+& $vice @stockArguments
+```
+
+The original ROM files remain unchanged. Your normal VICE launcher restores your usual configuration. Keep the temporary IffyDOS selection in its own launch command instead of saving it over that configuration.
 
 | VICE resource | Default input | Result when enabled |
 | --- | --- | --- |
@@ -87,19 +112,33 @@ The accelerated drive mode currently supports reads. Select the stock profile an
 
 The owner plans to offer the checkbox in X64 IDE after the stock-based version matches the intended JiffyDOS operations. This is a private development kit. The native test checks automatic startup and a byte-verified 177-block LOAD. Its `--reactivate` case cold-boots stock DOS on the same disposable disk, saves, reloads, runs and verifies a BASIC program, then cold-boots IffyDOS and fast-loads that program. Accelerated writes, full DOS command compatibility and physical C64U operation remain open.
 
-The 0.2.0-dev.2 kit's median 177-block LOAD took 12.54 seconds over 20 NTSC sessions and 12.94 seconds over three PAL sessions. Each delivered 44,956 verified bytes with zero retries. The 12.0-second reference comes from an independent physical JiffyDOS test with the same payload size. [Run data](evidence/prompt-load-fix.json) · [Published hardware result](https://www.obliterator918.com/dtb/)
+The historical 0.2.0-dev.2 kit's median 177-block LOAD took 12.54 seconds over 20 NTSC sessions and 12.94 seconds over three PAL sessions. Each delivered 44,956 verified bytes with zero retries. These are measurements of that earlier kit. The 12.0-second reference comes from an independent physical JiffyDOS test with the same payload size. [Archived run data](evidence/prompt-load-fix.json) · [Published hardware result](https://www.obliterator918.com/dtb/)
+
+For a current benchmark disk, build the project's **Benchmark** target and export `build/benchmark.prg`, then run the disk writer.
 
 ```powershell
-$vice = Join-Path (Split-Path $viceData) 'normal\x64sc.exe'
-python tools/build.py
-python tests/native_patch.py $vice $viceData $kit --ntsc
-python tests/native_patch.py $vice $viceData $kit --reactivate
-python tests/native_patch.py $vice $viceData $kit --prompt
-python tests/native_patch.py $vice $viceData $kit --display
-python tests/native_patch.py $vice $viceData $kit --reset
-python tests/native_patch.py $vice $viceData $kit --no-disk
-python tests/native_patch.py $vice $viceData $kit --stock-drive
-python tests/native_patch.py $vice $viceData $kit --standard
+python tools/benchmark_disk.py build/benchmark.prg
+```
+
+This creates `dist/iffydos-benchmark.d64` with the original 177-block test layout. Mount it for a manual VICE run and enter these lines to time and verify the large LOAD. The result is recorded in guest RAM at `$0F00`.
+
+```text
+LOAD"BENCH",8,1
+SYS3075
+```
+
+The automated checks below require X64 IDE's native VICE helper protocol. Set `$nativeVice` to that helper executable. An upstream standalone VICE installation uses the manual launch procedure above.
+
+```powershell
+$nativeVice = 'C:\path\to\native\VICE\x64sc.exe'
+python tests/native_patch.py $nativeVice $viceData $kit --ntsc
+python tests/native_patch.py $nativeVice $viceData $kit --reactivate
+python tests/native_patch.py $nativeVice $viceData $kit --prompt
+python tests/native_patch.py $nativeVice $viceData $kit --display
+python tests/native_patch.py $nativeVice $viceData $kit --reset
+python tests/native_patch.py $nativeVice $viceData $kit --no-disk
+python tests/native_patch.py $nativeVice $viceData $kit --stock-drive
+python tests/native_patch.py $nativeVice $viceData $kit --standard
 ```
 
 The KERNAL interfaces, 1541 command channel and ROM slot settings follow their published documentation. The build uses the VICE fork's expanded 1541-II mapping at `$8000–$FFFF`. No JiffyDOS ROM or disassembly was used. [Commodore KERNAL interface](https://www.devili.iki.fi/Computers/Commodore/C64/Programmers_Reference/Chapter_5/) · [Commodore 1541-II User's Guide, chapter 8](https://oldcrap.org/wp-content/uploads/2024/02/commodore-1541-ii-users-guide.pdf#page=81) · [VICE manual](https://vice-emu.sourceforge.io/vice_6.html)

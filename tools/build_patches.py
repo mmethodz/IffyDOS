@@ -9,6 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build import ROOT, digest, locate
 from gcr import tables
+from ide_export import build_ide_project, read_ide_prg
 from patch_roms import KIT_VERSION, SPANS, recipe
 
 
@@ -50,9 +51,14 @@ def assemble_pair(work, cc65_bin=None, *, x64u=False):
     return spans, bytes(bank)
 
 
-def build_kit(output, work, cc65_bin=None):
+def build_kit(output, work, cc65_bin=None, *, ide_prg=None, ide_project=None, builder="x64-build"):
     output.parent.mkdir(parents=True, exist_ok=True)
-    spans, bank = assemble_pair(work, cc65_bin)
+    if ide_prg is not None:
+        spans, bank = read_ide_prg(ide_prg, vice=True)
+    elif ide_project is not None:
+        spans, bank = build_ide_project(ide_project, builder, vice=True)
+    else:
+        spans, bank = assemble_pair(work, cc65_bin)
     members = {"kernal-spans.bin": spans, "1541ii-expansion.bin": bank}
     manifest = {"format": 1, "version": KIT_VERSION, "recipe": recipe(), "members": {
         name: digest(content) for name, content in members.items()}}
@@ -75,8 +81,16 @@ def build_kit(output, work, cc65_bin=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cc65-bin")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--cc65-bin")
+    source.add_argument("--ide-prg", type=Path, help="use the VICE target exported by X64 IDE")
+    source.add_argument("--ide-project", type=Path, help="build the saved VICE target with x64-build")
+    parser.add_argument("--x64-build", default="x64-build", help="X64 command-line builder executable")
     parser.add_argument("--output", type=Path, default=ROOT/"dist"/f"iffydos-x64-patch-{KIT_VERSION}.pyz")
     parser.add_argument("--build-dir", type=Path, default=ROOT/"build/stock-patch")
     args = parser.parse_args()
-    build_kit(args.output, args.build_dir, args.cc65_bin)
+    try:
+        build_kit(args.output, args.build_dir, args.cc65_bin,
+                  ide_prg=args.ide_prg, ide_project=args.ide_project, builder=args.x64_build)
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        parser.exit(1, f"IffyDOS: {exc}\n")

@@ -1,5 +1,7 @@
 # IffyDOS disk transfer benchmark
 
+This report preserves the historical standalone IffyDOS 0.2 measurements. It is separate from the current 0.3 project build and its [X64U measurements](../X64U.md#repeat-the-native-checks). Build the current firmware by opening the repository's [x64/IffyDOS.x64proj](../x64/IffyDOS.x64proj) in X64 IDE and following the [build and patch instructions](../X64-IDE.md).
+
 IffyDOS 0.2 loaded and verified **44,956 bytes in 11.9325 seconds** on X64 IDE's emulated NTSC 1541-II. All **20 fresh paired sessions** met the 13.20-second ceiling. The slowest took 11.9335 seconds. Every run committed 177 frames with zero retries. The published physical JiffyDOS result is 12.0 seconds at one-decisecond resolution. The measured difference of 0.07 seconds is smaller than that resolution. [Run records and hashes](benchmark-runs.json) · [CBM Disk Transfer Benchmark](https://www.obliterator918.com/dtb/)
 
 ## LOAD comparison
@@ -14,7 +16,7 @@ IffyDOS 0.2 loaded and verified **44,956 bytes in 11.9325 seconds** on X64 IDE's
 | JiffyDOS 1541-II, published physical NTSC result | | 12.0 s | | 3,746 |
 | Stock 1541, published physical NTSC result | | 111.5 s | | 403 |
 
-The foreground path delivered **7.45× the throughput of IffyDOS 0.1** on the unchanged disk and 9.23× that of the local stock system. It temporarily blanks the display during LOAD and restores it on return. The visible path keeps the picture on and is 12.9% above the physical reference. The 10% acceptance gate applies to every foreground run. The two physical rows come from the benchmark author's hardware. [Original 0.1 measurements](benchmark-0.1.json) · [Current measurements](benchmark-runs.json) · [Physical measurements](https://www.obliterator918.com/dtb/)
+The 0.2 foreground path delivered **7.45× the throughput of IffyDOS 0.1** on the unchanged disk and 9.23× that of the local stock system. It temporarily blanks the display during LOAD and restores it on return. The visible path keeps the picture on and is 12.9% above the physical reference. The 10% acceptance gate applied to every foreground run in this series. The two physical rows come from the benchmark author's hardware. [Original 0.1 measurements](benchmark-0.1.json) · [Archived 0.2 measurements](benchmark-runs.json) · [Physical measurements](https://www.obliterator918.com/dtb/)
 
 ## What was timed
 
@@ -26,7 +28,7 @@ The physical benchmark saved its own file on a fresh disk, used the CIA time-of-
 
 ## X64 profiler nodes
 
-The native X64 profiling runtime captured one video frame per window and grouped execution addresses using each IffyDOS build's own symbols. The 0.1 sample contains 757 windows and 12,940,915 C64 cycles. The 0.2 sample contains 93 windows and 1,589,835 cycles. The windows are intermittent. Their shares describe the sampled cycles, and the guest timer independently measures the entire LOAD. [Original C64 profile](profile-original.json) · [Current C64 profile](profile-current.json)
+The native X64 profiling runtime captured one video frame per window and grouped execution addresses using each IffyDOS build's own symbols. The 0.1 sample contains 757 windows and 12,940,915 C64 cycles. The 0.2 sample contains 93 windows and 1,589,835 cycles. The windows are intermittent. Their shares describe the sampled cycles, and the guest timer independently measured the entire LOAD. [Original C64 profile](profile-original.json) · [0.2 C64 profile](profile-current.json)
 
 | C64 node | 0.1 sample | 0.2 foreground sample |
 | --- | ---: | ---: |
@@ -54,20 +56,12 @@ On the 1541, a diagnostic build used its serial VIA timer to count eight stages 
 | Waiting for the C64 | 28,902 | 0.3% |
 | Control | 9,578 | 0.1% |
 
-The drive now identifies useful sectors in physical arrival order, decodes part of the GCR data between disk-byte arrivals, and prepares the next sector while the C64 checks the previous one. The paired KERNAL receives two bits per IEC cell in eight-byte words, validates a whole sector, and places it at its logical offset. The published X64 hardware-loader contract informed the separation of reception and placement. All comparisons use raw PRGs. [Wire and media implementation](../governance/references.md#implemented-wire-and-media-behavior-in-02) · [Public fastloader design discussion](https://www.pagetable.com/111) · [VIC-II DMA and display timing](https://www.cebix.net/VIC-Article.txt)
+The 0.2 drive identified useful sectors in physical arrival order, decoded part of the GCR data between disk-byte arrivals, and prepared the next sector while the C64 checked the previous one. The paired KERNAL received two bits per IEC cell in eight-byte words, validated a whole sector, and placed it at its logical offset. The published X64 hardware-loader contract informed the separation of reception and placement. All comparisons used raw PRGs. [Wire and media implementation](../governance/references.md#implemented-wire-and-media-behavior-in-02) · [Public fastloader design discussion](https://www.pagetable.com/111) · [VIC-II DMA and display timing](https://www.cebix.net/VIC-Article.txt)
 
 ## Reproduction
 
-Run these commands from the repository root with ca65 and ld65 available. The normal and profiling executables are the corresponding native X64 IDE VICE builds. Supply the data directory from your existing installation.
+To reproduce a historical row, use the matching 0.2 artifacts, symbol files, disk hash and native VICE runtime recorded in the linked evidence. The archived results do not describe the current project output. Retain the same guest clock, drive model, media layout, paired mode and timing interval when comparing a new result.
 
-```text
-python tools/build.py
-python tools/verify.py dist/iffydos-0.2.0-dev.1.zip
-python tests/compare.py "NORMAL_X64SC" "VICE_DATA" --repeats 3 --paired-repeats 20 --max-seconds 13.2 --output benchmark-local.json
-python tests/profile_load.py "PROFILING_X64SC" "VICE_DATA" --output profile-local.json
-python tools/build.py --profile-drive
-python tests/profile_load.py "PROFILING_X64SC" "VICE_DATA" --bundle .work/drive-profile --symbols .work/profile-build/standard/symbols.lbl --drive-counters --output drive-local.json
-python tests/native.py "NORMAL_X64SC" "VICE_DATA" iffy iffy fragmented --ntsc --model 1542
-```
+For the current 0.3 firmware, open [x64/IffyDOS.x64proj](../x64/IffyDOS.x64proj) from the checkout. Its Firmware target uses X64 Native, and the KickAssembler 5 packing target consumes **Payload bytes**. Follow the [current build and patch instructions](../X64-IDE.md) to export and apply the package. Run the [X64U checks](../X64U.md#repeat-the-native-checks) against those generated ROMs and record the saved project revision and IDE build with the new measurements.
 
 No JiffyDOS ROM was disassembled, inspected, copied, or used to build IffyDOS. The project was written from scratch using publicly available documentation as its sole technical reference. JiffyDOS timing comes from published reports. [Clean-room notice](../NOTICE.txt)

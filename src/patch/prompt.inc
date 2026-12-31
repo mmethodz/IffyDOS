@@ -441,8 +441,10 @@ read_name:
 @row:
     ; Output below the listing. Otherwise a queued RUN can acquire the
     ; remaining letters of READY or another file on that screen line.
-    sty name_len
     ldx listing_end
+    cpx $d6                 ; a typed row can be below an old or cleared listing
+    bcc @end                ; never move output above the current command
+    sty name_len
     ldy #0
     clc
     jsr $fff0
